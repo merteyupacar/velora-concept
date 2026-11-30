@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Velora Concept
 
-## Getting Started
+Premium mobilya sitesi. Müşteri, mobilyayı satın almadan önce **kendi odasında, gerçek ölçüsünde** görür.
 
-First, run the development server:
+| Katman | Teknoloji |
+| --- | --- |
+| Ön yüz | Next.js 16 (App Router) · React 19 · Tailwind CSS 4 — Vercel |
+| 3D / AR | three.js · React Three Fiber · `<model-viewer>` (WebXR, Scene Viewer, Quick Look) |
+| Arka uç | Supabase (Postgres + RLS): katalog, kayıtlı tasarımlar, teklif talepleri |
+
+## Sayfalar
+
+- `/` — ana sayfa
+- `/koleksiyon` — ürün listesi
+- `/urun/[slug]` — ürün detayı, 3D inceleme, AR
+- `/evinde-dene` — **Oda Stüdyosu**
+- `/teklif` — teklif listesi ve talep formu
+
+## Evinde Dene — dört yöntem
+
+1. **Ölçülerle** — en / boy / tavan yüksekliği girilir, duvar rengi ve zemin seçilir; mobilyalar sürüklenir, döndürülür, duvara yaslanır. Tavana sığmayan ürün için uyarı verilir.
+2. **3D Tarama** — telefonla taranan oda (`.glb`) yüklenir; mobilyalar taramanın içine yerleştirilir. Ölçek, yön ve zemin seviyesi ayarlanabilir.
+3. **Fotoğraf** — oda fotoğrafı yüklenir; kamera yüksekliği / eğimi / görüş açısı ile zemin ızgarası hizalanır, mobilya fotoğrafa perspektifiyle oturur.
+4. **Canlı AR** — telefonda mobilya gerçek ölçüsüyle zemine yerleşir. Masaüstünde karekod gösterilir.
+
+Fotoğraf ve tarama dosyaları yalnızca kullanıcının tarayıcısında açılır, sunucuya yüklenmez.
+Tasarım (oda ölçüleri + yerleşim) bağlantıyla paylaşılabilir ve teklif talebine eklenir.
+
+## Kurulum
 
 ```bash
+npm install
+cp .env.example .env.local   # Supabase URL ve anon/publishable anahtarı
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Supabase tanımlı değilse site `src/lib/products.ts` içindeki katalogla çalışır; tasarım kaydetme ve teklif formu devre dışı kalır.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Veritabanı
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`supabase/migrations/0001_init.sql` şemayı, `supabase/seed.sql` katalog verisini içerir.
 
-## Learn More
+- `products` — herkese açık okuma
+- `designs` — herkes ekleyebilir; okuma yalnızca kimlikle (`get_design`)
+- `inquiries` — herkes ekleyebilir; okuma yalnızca Supabase panelinden
 
-To learn more about Next.js, take a look at the following resources:
+### 3D modeller
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Modeller `src/lib/furniture/builders.ts` içinde katalog ölçülerine göre kodla üretilir:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run models   # public/models/*.glb dosyalarını yeniden üretir (Playwright + Chromium gerekir)
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Yeni bir ürün eklemek için `products` tablosuna satır ekleyin ve `model_url` alanına ürünün GLB dosyasının adresini yazın (1 birim = 1 metre, orijin taban merkezinde, ön yüz +Z).
