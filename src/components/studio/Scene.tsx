@@ -2,6 +2,8 @@
 
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls, useGLTF, useTexture } from "@react-three/drei";
+import { EffectComposer, N8AO, SMAA } from "@react-three/postprocessing";
+import { PathTracer } from "./PathTrace";
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -263,7 +265,7 @@ function WindowOnWall({ len, h }: { len: number; h: number }) {
   ];
   return (
     <group>
-      <mesh position={[0, cy, -0.02]}>
+      <mesh position={[0, cy, -0.02]} userData={{ ptHide: true }}>
         <planeGeometry args={[ww, wh]} />
         <meshBasicMaterial color="#f3f8fb" toneMapped={false} />
       </mesh>
@@ -289,6 +291,15 @@ function ParamRoom() {
     { key: "sag", pos: [w / 2, 0, 0], rot: -Math.PI / 2, len: d },
   ];
   const fmt = (v: number) => `${v.toFixed(2).replace(".", ",")} m`;
+  const plasterSrc = useTexture("/textures/floor_beton_nor.jpg");
+  const plaster = useMemo(() => {
+    const t = plasterSrc.clone();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.NoColorSpace;
+    t.repeat.set(2.2, 2.2);
+    t.needsUpdate = true;
+    return t;
+  }, [plasterSrc]);
 
   return (
     <group>
@@ -305,9 +316,15 @@ function ParamRoom() {
       {walls.map((wl) => (
         <group key={wl.key} position={wl.pos} rotation-y={wl.rot}>
           {wallPanels(wl.key === "sag", wl.len, h).map(([x, y, pw, ph], i) => (
-            <mesh key={i} position={[x, y, 0]} receiveShadow castShadow>
+            <mesh key={i} position={[x, y, 0]} receiveShadow castShadow userData={{ ptWall: true }}>
               <planeGeometry args={[pw, ph]} />
-              <meshStandardMaterial color={room.wall} roughness={0.95} shadowSide={THREE.DoubleSide} />
+              <meshStandardMaterial
+                color={room.wall}
+                roughness={0.92}
+                normalMap={plaster}
+                normalScale={new THREE.Vector2(0.35, 0.35)}
+                shadowSide={THREE.DoubleSide}
+              />
             </mesh>
           ))}
           <mesh position={[0, 0.045, 0.006]}>
@@ -462,8 +479,9 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
   const h = product.height_cm / 100;
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
     const st = useStudio.getState();
+    if (st.renderActive) return; // fotoğraf kalitesinde işlenirken yerleşim kilitli
+    e.stopPropagation();
     st.select(item.id);
     if (!e.ray.intersectPlane(floorPlane, hit)) return;
     drag.current = { dx: item.x - hit.x, dz: item.z - hit.z };
@@ -537,6 +555,7 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
   const mode = useStudio((s) => s.mode);
   const items = useStudio((s) => s.items);
   const dragging = useStudio((s) => s.dragging);
+  const renderActive = useStudio((s) => s.renderActive);
   const isPhoto = mode === "foto";
 
   useEffect(
@@ -568,6 +587,7 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
       {mode === "tarama" && <ScanStage />}
       {mode !== "tarama" && items.length > 0 && (
         <ContactShadows
+          userData={{ ptHide: true }}
           position={[0, 0.004, isPhoto ? -4 : 0]}
           scale={isPhoto ? 16 : 12}
           resolution={1024}
@@ -587,6 +607,16 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
           </Suspense>
         );
       })}
+      {renderActive ? (
+        <PathTracer />
+      ) : (
+        !isPhoto && (
+          <EffectComposer multisampling={0} enableNormalPass={false}>
+            <N8AO aoRadius={0.6} distanceFalloff={0.6} intensity={2.2} quality="medium" halfRes color="#2a1d14" />
+            <SMAA />
+          </EffectComposer>
+        )
+      )}
       {!isPhoto && (
         <OrbitControls
           makeDefault

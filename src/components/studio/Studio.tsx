@@ -29,6 +29,7 @@ import {
   Upload,
 } from "@/components/icons";
 import { captureStage } from "./Scene";
+import { PT_TARGET_SAMPLES } from "./PathTrace";
 import { ROOM_LIMITS, useStudio, type RoomMode, type StudioProduct } from "./store";
 import { floorOptions, wallOptions } from "./textures";
 
@@ -178,6 +179,8 @@ export function Studio({ products }: { products: Product[] }) {
   const scanSize = useStudio((s) => s.scanSize);
   const scanError = useStudio((s) => s.scanError);
   const arSlug = useStudio((s) => s.arSlug);
+  const renderActive = useStudio((s) => s.renderActive);
+  const renderSamples = useStudio((s) => s.renderSamples);
   const st = useStudio.getState;
 
   const [toast, setToast] = useState<string | null>(null);
@@ -446,7 +449,8 @@ export function Studio({ products }: { products: Product[] }) {
           </div>
 
           {(mode === "olcu" || (mode === "tarama" && scanUrl)) && (
-            <div className="absolute right-4 top-4 flex rounded-full bg-cream/90 p-1 shadow-sm backdrop-blur">
+            <div className="absolute right-4 top-4 flex flex-col items-end gap-2">
+            <div className="flex rounded-full bg-cream/90 p-1 shadow-sm backdrop-blur">
               {(mode === "olcu" ? (["ic", "perspektif", "ust"] as const) : (["perspektif", "ust"] as const)).map((v) => (
                 <button
                   key={v}
@@ -459,6 +463,47 @@ export function Studio({ products }: { products: Product[] }) {
                   {v === "ic" ? "İçeriden" : v === "perspektif" ? "3D" : "Üstten"}
                 </button>
               ))}
+            </div>
+            {!renderActive && items.length > 0 && (
+              <button type="button" className="btn btn-sm btn-accent" onClick={() => st().setRenderActive(true)}>
+                <Camera width={15} height={15} />
+                Fotoğraf Kalitesi
+              </button>
+            )}
+            </div>
+          )}
+
+          {renderActive && (
+            <div className="absolute bottom-4 left-1/2 z-10 w-[min(92%,30rem)] -translate-x-1/2 rounded-3xl bg-ink/92 p-4 text-cream shadow-2xl backdrop-blur">
+              <div className="flex items-center justify-between gap-3 text-xs font-semibold">
+                <span>
+                  {renderSamples >= PT_TARGET_SAMPLES
+                    ? "Fotoğraf hazır"
+                    : renderSamples < 3
+                      ? "Işık hesaplanıyor…"
+                      : "Işık hesaplanıyor — görüntü giderek netleşir"}
+                </span>
+                <span className="tabular-nums text-cream/60">
+                  %{Math.min(100, Math.round((renderSamples / PT_TARGET_SAMPLES) * 100))}
+                </span>
+              </div>
+              <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-cream/15">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#f3dfb1] via-[#d4ab6c] to-[#a87b42] transition-[width] duration-300"
+                  style={{ width: `${Math.min(100, (renderSamples / PT_TARGET_SAMPLES) * 100)}%` }}
+                />
+              </div>
+              <p className="mt-2.5 text-[0.7rem] leading-relaxed text-cream/55">
+                Kamerayı oynatmayın; açıyı değiştirirseniz hesap baştan başlar. Yerleşim bu modda kilitlidir.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" className="btn btn-sm btn-accent flex-1" onClick={onImage} disabled={busy !== null || renderSamples < 40}>
+                  <Download /> Fotoğrafı İndir
+                </button>
+                <button type="button" className="btn btn-sm btn-light" onClick={() => st().setRenderActive(false)}>
+                  Düzenlemeye Dön
+                </button>
+              </div>
             </div>
           )}
 
@@ -480,7 +525,7 @@ export function Studio({ products }: { products: Product[] }) {
           )}
 
           {/* seçili mobilya araç çubuğu */}
-          {mode !== "ar" && selected && selectedProduct && (
+          {mode !== "ar" && !renderActive && selected && selectedProduct && (
             <div className="absolute bottom-4 left-1/2 flex w-max max-w-[94%] -translate-x-1/2 items-center gap-1 rounded-full bg-ink p-1.5 pl-4 text-cream shadow-2xl shadow-ink/30">
               <span className="mr-2 hidden max-w-36 truncate text-xs font-semibold sm:block">{selectedProduct.name}</span>
               <ToolBtn label="Sola 15° döndür" onClick={() => st().rotateItem(selected.id, 15 * DEG, selectedProduct)}>

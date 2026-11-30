@@ -81,6 +81,8 @@ type StudioState = {
   scanSize: [number, number, number] | null;
   scanError: string | null;
   arSlug: string | null;
+  renderActive: boolean;
+  renderSamples: number;
 
   setMode: (mode: RoomMode, catalog: Map<string, StudioProduct>) => void;
   setRoom: (patch: Partial<Room>, catalog: Map<string, StudioProduct>) => void;
@@ -91,6 +93,8 @@ type StudioState = {
   setScanSize: (size: [number, number, number] | null) => void;
   setScanError: (msg: string | null) => void;
   setArSlug: (slug: string | null) => void;
+  setRenderActive: (v: boolean) => void;
+  setRenderSamples: (n: number) => void;
 
   addItem: (p: StudioProduct, catalog: Map<string, StudioProduct>) => string;
   moveItem: (id: string, x: number, z: number) => void;
@@ -126,6 +130,8 @@ export const useStudio = create<StudioState>()(
       scanSize: null,
       scanError: null,
       arSlug: null,
+      renderActive: false,
+      renderSamples: 0,
 
       setMode: (mode, catalog) =>
         set((s) => {
@@ -154,7 +160,7 @@ export const useStudio = create<StudioState>()(
               return { ...i, x, z };
             });
           }
-          return { mode, items, view: mode === "olcu" ? "ic" : "perspektif", viewNonce: s.viewNonce + 1, selectedId: null };
+          return { mode, items, view: mode === "olcu" ? "ic" : "perspektif", viewNonce: s.viewNonce + 1, selectedId: null, renderActive: false, renderSamples: 0 };
         }),
 
       setRoom: (patch, catalog) =>
@@ -206,6 +212,8 @@ export const useStudio = create<StudioState>()(
       setScanSize: (scanSize) => set({ scanSize }),
       setScanError: (scanError) => set({ scanError }),
       setArSlug: (arSlug) => set({ arSlug }),
+      setRenderActive: (renderActive) => set({ renderActive, renderSamples: 0, selectedId: null }),
+      setRenderSamples: (renderSamples) => set({ renderSamples }),
 
       addItem: (p, catalog) => {
         const s = get();
