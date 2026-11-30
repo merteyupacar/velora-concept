@@ -22,7 +22,7 @@ export function InquiryClient({ products }: { products: Product[] }) {
     const p = bySlug.get(l.slug);
     return p ? [{ ...l, product: p }] : [];
   });
-  const suggestions = products.filter((p) => !rows.some((r) => r.slug === p.slug));
+  const suggestions = products.filter((p) => !rows.some((r) => r.slug === p.slug)).slice(0, 8);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

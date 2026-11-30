@@ -150,13 +150,13 @@ export default async function Home() {
             </h2>
           </div>
           <Link href="/koleksiyon" className="btn btn-ghost self-start md:self-auto">
-            Tümünü Gör
+            Tümünü Gör ({products.length})
             <ArrowRight />
           </Link>
         </Reveal>
 
         <div className="mt-14 grid gap-x-8 gap-y-16 sm:grid-cols-2">
-          {products.map((p, i) => (
+          {products.slice(0, 6).map((p, i) => (
             <Reveal key={p.id} delay={(i % 2) * 120} className={i % 2 === 1 ? "sm:mt-24" : ""}>
               <ProductCard product={p} />
             </Reveal>
@@ -259,6 +259,35 @@ export default async function Home() {
             </Reveal>
           ))}
         </div>
+      </section>
+
+      {/* ───────────── Marka ───────────── */}
+      <section className="px-5 pb-20 md:px-10 md:pb-28">
+        <Reveal className="mx-auto grid max-w-[1400px] items-center gap-10 md:grid-cols-[1.1fr_0.9fr] md:gap-16">
+          <Image
+            src="/brand/logo.jpg"
+            alt="Velora Concept — Furniture & Living"
+            width={1235}
+            height={920}
+            sizes="(min-width: 768px) 55vw, 100vw"
+            className="h-auto w-full mix-blend-multiply"
+          />
+          <div>
+            <p className="eyebrow">Velora Concept</p>
+            <h2 className="display mt-4 text-5xl md:text-7xl">
+              Furniture <em>&amp;</em> Living
+            </h2>
+            <div aria-hidden className="gold-rule mt-8 w-32" />
+            <p className="mt-8 max-w-md leading-relaxed text-cocoa/80">
+              Her parça, yaşayacağı odayı düşünerek tasarlandı. Satın almadan önce kendi evinizde, gerçek
+              ölçüsünde görün.
+            </p>
+            <Link href="/koleksiyon" className="btn btn-accent mt-9">
+              Koleksiyonu Keşfet
+              <ArrowRight />
+            </Link>
+          </div>
+        </Reveal>
       </section>
 
       {/* ───────────── CTA ───────────── */}

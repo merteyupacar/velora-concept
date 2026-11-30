@@ -2,42 +2,62 @@ import { cacheLife, cacheTag } from "next/cache";
 import { seedProducts, type Product } from "./products";
 import { supabase } from "./supabase";
 
-const dims: Record<string, [number, number]> = Object.fromEntries(
-  seedProducts.map((p) => [p.image_url, [p.image_width, p.image_height]]),
-);
+type Row = Partial<Product> & { slug: string; is_active?: boolean };
 
+/**
+ * Katalog: kod içindeki ürün listesi esastır; Supabase'teki satırlar aynı
+ * slug'lı ürünün alanlarını günceller ve listeye yeni ürün ekleyebilir.
+ * Supabase'te pasif (is_active = false) yapılan ürün sitede gösterilmez.
+ */
 export async function getProducts(): Promise<Product[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("products");
 
   if (!supabase) return seedProducts;
-  const { data, error } = await supabase
-    .from("products")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-  if (error || !data || data.length === 0) return seedProducts;
+  const { data, error } = await supabase.from("products").select("*");
+  if (error || !data) return seedProducts;
 
-  return data.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    code: r.code,
-    name: r.name,
-    category: r.category,
-    tagline: r.tagline ?? "",
-    description: r.description,
-    width_cm: r.width_cm,
-    height_cm: r.height_cm,
-    depth_cm: r.depth_cm,
-    materials: r.materials ?? [],
-    image_url: r.image_url,
-    image_width: r.image_width ?? dims[r.image_url]?.[0] ?? 1000,
-    image_height: r.image_height ?? dims[r.image_url]?.[1] ?? 1000,
-    detail_image_url: r.detail_image_url,
-    model_url: r.model_url,
-    sort_order: r.sort_order,
-  }));
+  const rows = data as Row[];
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+  const pick = (r: Row | undefined) =>
+    r ? Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)) : {};
+
+  const merged: Product[] = [];
+  for (const p of seedProducts) {
+    const r = bySlug.get(p.slug);
+    if (r?.is_active === false) continue;
+    const { id: _id, ...rest } = pick(r) as Row;
+    void _id;
+    merged.push({ ...p, ...rest, id: p.id });
+  }
+  const known = new Set(seedProducts.map((p) => p.slug));
+  for (const r of rows) {
+    if (known.has(r.slug) || r.is_active === false) continue;
+    if (!r.name || !r.image_url || !r.width_cm || !r.height_cm || !r.depth_cm) continue;
+    merged.push({
+      id: String(r.id ?? r.slug),
+      slug: r.slug,
+      code: r.code ?? "",
+      name: r.name,
+      category: r.category ?? "Mobilya",
+      tagline: r.tagline ?? "",
+      description: r.description ?? "",
+      width_cm: r.width_cm,
+      height_cm: r.height_cm,
+      depth_cm: r.depth_cm,
+      dims_note: r.dims_note ?? null,
+      unknown_dims: r.unknown_dims ?? [],
+      materials: r.materials ?? [],
+      image_url: r.image_url,
+      image_width: r.image_width ?? 1000,
+      image_height: r.image_height ?? 1000,
+      detail_image_url: r.detail_image_url ?? null,
+      model_url: r.model_url ?? null,
+      sort_order: r.sort_order ?? 999,
+    });
+  }
+  return merged.sort((a, b) => a.sort_order - b.sort_order);
 }
 
 export async function getProduct(slug: string) {

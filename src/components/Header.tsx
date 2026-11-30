@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -24,7 +25,15 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 gold-hairline border-b bg-cream/85 backdrop-blur-md">
       <div className="mx-auto flex h-[4.5rem] max-w-[1400px] items-center justify-between px-5 md:px-10">
-        <Link href="/" onClick={() => setOpen(false)} className="shrink-0">
+        <Link href="/" onClick={() => setOpen(false)} className="flex shrink-0 items-center gap-2.5" aria-label="Velora Concept ana sayfa">
+          <Image
+            src="/brand/v-emblem.jpg"
+            alt=""
+            width={530}
+            height={317}
+            priority
+            className="h-9 w-auto mix-blend-multiply md:h-10"
+          />
           <Logo />
         </Link>
 

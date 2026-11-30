@@ -130,13 +130,18 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
     "--p-surface": story.surface,
   } as CSSProperties;
 
+  const canTry = Boolean(product.model_url);
+  const unknown = product.unknown_dims ?? [];
+  const dimRows = (
+    [
+      ["width", "Genişlik", product.width_cm],
+      ["height", "Yükseklik", product.height_cm],
+      ["depth", "Derinlik", product.depth_cm],
+    ] as const
+  ).filter(([k]) => !unknown.includes(k));
   const numbers = story.numbers.length
     ? story.numbers
-    : [
-        { value: String(product.width_cm), unit: "cm", label: "genişlik" },
-        { value: String(product.height_cm), unit: "cm", label: "yükseklik" },
-        { value: String(product.depth_cm), unit: "cm", label: "derinlik" },
-      ];
+    : dimRows.map(([, label, v]) => ({ value: String(v), unit: "cm", label: label.toLocaleLowerCase("tr") }));
   const sections = [
     ["#genel", "Genel Bakış"],
     ...(story.features.length ? [["#detaylar", "Detaylar"]] : []),
@@ -158,11 +163,17 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             ))}
           </nav>
           <div className="flex shrink-0 items-center gap-2">
-            <Link href={`/evinde-dene?urun=${product.slug}`} className="btn btn-sm pp-btn">
-              <Cube width={15} height={15} />
-              <span className="hidden sm:inline">Evimde Dene</span>
-              <span className="sm:hidden">Dene</span>
-            </Link>
+            {canTry ? (
+              <Link href={`/evinde-dene?urun=${product.slug}`} className="btn btn-sm pp-btn">
+                <Cube width={15} height={15} />
+                <span className="hidden sm:inline">Evimde Dene</span>
+                <span className="sm:hidden">Dene</span>
+              </Link>
+            ) : (
+              <a href="#teklif" className="btn btn-sm pp-btn">
+                Teklif İste
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -179,10 +190,17 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
           {story.headline || product.tagline}
         </p>
         <div className="rise mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row" style={{ ["--rise-delay" as string]: "280ms" }}>
-          <Link href={`/evinde-dene?urun=${product.slug}`} className="btn pp-btn">
-            Evimde Dene
-            <ArrowRight />
-          </Link>
+          {canTry ? (
+            <Link href={`/evinde-dene?urun=${product.slug}`} className="btn pp-btn">
+              Evimde Dene
+              <ArrowRight />
+            </Link>
+          ) : (
+            <a href="#olculer" className="btn pp-btn">
+              Ölçüleri Gör
+              <ArrowRight />
+            </a>
+          )}
           <a href="#teklif" className="btn pp-btn-ghost">
             Teklif İste
           </a>
@@ -206,7 +224,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       {/* ───────── Anlatım ───────── */}
       <section className="mx-auto max-w-6xl px-5 py-24 md:px-10 md:py-40">
         <p className="display pp-statement scroll-rise text-[2.1rem] leading-[1.12] md:text-6xl lg:text-7xl">
-          <Statement text={story.statement || product.description} />
+          <Statement text={story.statement || product.description || story.headline || product.tagline || product.name} />
         </p>
       </section>
 
@@ -226,6 +244,24 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       </section>
 
       {/* ───────── Detaylar ───────── */}
+      {story.features.length === 0 && product.detail_image_url && (
+        <section className="px-5 pb-24 pt-24 md:px-10 md:pb-40 md:pt-40">
+          <div className="pp-surface mx-auto max-w-[1400px] overflow-hidden rounded-[2rem] md:rounded-[2.75rem]">
+            <div className="relative aspect-[4/3] md:aspect-[16/9]">
+              <Image
+                src={product.detail_image_url}
+                alt={`${product.name} detay`}
+                fill
+                sizes="(min-width: 1400px) 1400px, 100vw"
+                className="scroll-pan object-cover"
+                style={{ scale: "1.1" }}
+              />
+            </div>
+          </div>
+          <p className="eyebrow mx-auto mt-6 max-w-[1400px] !text-[var(--p-accent)]">Yakından · {product.name}</p>
+        </section>
+      )}
+
       {story.features.length > 0 && (
         <section id="detaylar" className="scroll-mt-32 space-y-5 px-5 py-24 md:space-y-8 md:px-10 md:py-40">
           {story.features.map((f, i) => (
@@ -254,16 +290,20 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             <p className="eyebrow !text-[var(--p-accent)]">Ölçüler</p>
             <h2 className="display mt-4 text-5xl md:text-7xl">Yerini önceden bilin.</h2>
             <dl className="pp-line mt-10 divide-y border-y [&>div]:border-[inherit]">
-              {(
-                [
-                  ["Genişlik", `${product.width_cm} cm`],
-                  ["Yükseklik", `${product.height_cm} cm`],
-                  ["Derinlik", `${product.depth_cm} cm`],
-                ] as const
-              ).map(([k, v]) => (
+              {product.dims_note ? (
+                <div className="pp-line py-4">
+                  <dt className="sr-only">Ölçüler</dt>
+                  <dd className="text-base font-medium leading-relaxed">
+                    {product.dims_note.split(/\s*[;|]\s*/).map((line) => (
+                      <span key={line} className="block py-0.5">{line}</span>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+              {dimRows.map(([k, label, v]) => (
                 <div key={k} className="pp-line flex items-baseline justify-between py-4">
-                  <dt className="pp-muted text-sm">{k}</dt>
-                  <dd className="display text-3xl tabular-nums">{v}</dd>
+                  <dt className="pp-muted text-sm">{label}</dt>
+                  <dd className="display text-3xl tabular-nums">{v} cm</dd>
                 </div>
               ))}
               {product.materials.length > 0 && (
@@ -308,20 +348,23 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         <div className="on-dark mx-auto max-w-[1400px] overflow-hidden rounded-[2rem] bg-ink text-cream ring-1 ring-[#cfa66a]/30 md:rounded-[2.75rem]">
           <div className="grid gap-12 p-8 md:p-16 lg:grid-cols-2 lg:items-center lg:p-20">
             <Reveal>
-              <p className="eyebrow !text-accent">Evinde Dene</p>
+              <p className="eyebrow !text-accent">{canTry ? "Evinde Dene" : "Teklif"}</p>
               <h2 className="display mt-4 text-5xl md:text-7xl">
                 {product.name}, <em>sizin</em> odanızda.
               </h2>
               <p className="mt-5 max-w-lg leading-relaxed text-cream/60">
-                Karar vermeden önce odanıza yerleştirin; sığıyor mu, yakışıyor mu, kendi gözünüzle görün. Sonra aynı
-                seçki için teklifinizi isteyin.
+                {canTry
+                  ? "Karar vermeden önce odanıza yerleştirin; sığıyor mu, yakışıyor mu, kendi gözünüzle görün. Sonra aynı seçki için teklifinizi isteyin."
+                  : "Bu parçanın 3D modeli hazırlanıyor; yakında kendi odanızda deneyebileceksiniz. Şimdiden teklif listenize ekleyebilir, fiyat ve teslim bilgisi isteyebilirsiniz."}
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Link href={`/evinde-dene?urun=${product.slug}`} className="btn btn-accent">
-                  <Cube />
-                  Bu Ürünü Evimde Dene
-                </Link>
-                <Link href="/teklif" className="btn btn-light">
+                {canTry ? (
+                  <Link href={`/evinde-dene?urun=${product.slug}`} className="btn btn-accent">
+                    <Cube />
+                    Bu Ürünü Evimde Dene
+                  </Link>
+                ) : null}
+                <Link href="/teklif" className={canTry ? "btn btn-light" : "btn btn-accent"}>
                   Teklif İste
                 </Link>
               </div>
@@ -330,6 +373,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
               </div>
               <p className="mt-5 text-xs text-cream/40">Fiyat ve teslim bilgisi için teklif isteyin; size dönüş yapalım.</p>
             </Reveal>
+            {canTry ? (
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-cream/12">
               {tryModes.map((m, i) => (
                 <Reveal key={m.title} delay={i * 70} className="bg-ink p-6 md:p-8">
@@ -339,6 +383,11 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
                 </Reveal>
               ))}
             </div>
+            ) : product.detail_image_url ? (
+              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+                <Image src={product.detail_image_url} alt={`${product.name} detay`} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+              </div>
+            ) : null}
           </div>
         </div>
       </section>

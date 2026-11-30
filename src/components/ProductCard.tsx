@@ -34,7 +34,7 @@ export function ProductCard({
       <div className="mt-5 flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow">{product.category}</p>
-          <h3 className="display mt-2 text-[1.9rem] transition-colors group-hover:text-accent md:text-[2.1rem]">
+          <h3 className="display mt-2 text-[1.75rem] leading-tight transition-colors group-hover:text-accent md:text-[1.9rem]">
             {product.name}
           </h3>
         </div>
