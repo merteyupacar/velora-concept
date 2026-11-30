@@ -54,7 +54,7 @@ export default async function Home() {
               Evinde Dene · 3D &amp; AR
             </p>
             <h1 className="display rise mt-7 text-[3.3rem] sm:text-7xl lg:text-[5.6rem]" style={{ ["--rise-delay" as string]: "80ms" }}>
-              Önce evinizde <em className="text-accent">görün.</em>
+              Önce evinizde <em>görün.</em>
               <br />
               Sonra karar verin.
             </h1>
@@ -165,7 +165,7 @@ export default async function Home() {
       </section>
 
       {/* ───────────── Evinde Dene ───────────── */}
-      <section id="nasil-calisir" className="scroll-mt-20 bg-ink text-cream">
+      <section id="nasil-calisir" className="on-dark scroll-mt-20 bg-ink text-cream">
         <div className="mx-auto max-w-[1400px] px-5 py-20 md:px-10 md:py-32">
           <div className="grid gap-14 lg:grid-cols-2 lg:items-center">
             <Reveal>
@@ -263,19 +263,21 @@ export default async function Home() {
 
       {/* ───────────── CTA ───────────── */}
       <section className="px-5 pb-20 md:px-10 md:pb-28">
-        <Reveal className="mx-auto max-w-[1400px] overflow-hidden rounded-[2.2rem] bg-accent px-7 py-16 text-center text-white md:py-24">
-          <h2 className="display mx-auto max-w-3xl text-5xl md:text-7xl">
-            Odanız hazır. Mobilyanız bir dokunuş uzakta.
+        <Reveal className="on-dark relative mx-auto max-w-[1400px] overflow-hidden rounded-[2.2rem] bg-ink px-7 py-16 text-center text-cream ring-1 ring-[#cfa66a]/35 md:py-24">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(212,171,108,0.28),transparent_60%)]" />
+          <div aria-hidden className="gold-rule mx-auto mb-10 w-40" />
+          <h2 className="display relative mx-auto max-w-3xl text-5xl md:text-7xl">
+            Odanız hazır. Mobilyanız <em>bir dokunuş</em> uzakta.
           </h2>
-          <p className="mx-auto mt-5 max-w-xl text-white/85">
+          <p className="relative mx-auto mt-5 max-w-xl text-cream/70">
             Tasarımınızı oluşturun, kaydedin ve aynı seçki için teklifinizi isteyin.
           </p>
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/evinde-dene" className="btn bg-ink text-cream hover:bg-white hover:text-ink">
+          <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link href="/evinde-dene" className="btn btn-accent">
               Evinde Dene
               <ArrowRight />
             </Link>
-            <Link href="/teklif" className="btn border border-white/50 text-white hover:bg-white hover:text-ink">
+            <Link href="/teklif" className="btn btn-light">
               Teklif İste
             </Link>
           </div>

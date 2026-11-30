@@ -10,7 +10,8 @@ export function Footer() {
   if (pathname.startsWith("/evinde-dene")) return null;
 
   return (
-    <footer className="bg-ink text-cream">
+    <footer className="on-dark bg-ink text-cream">
+      <div aria-hidden className="gold-rule" />
       <div className="mx-auto grid max-w-[1400px] gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-10 md:py-20">
         <div>
           <Logo full light className="w-max" />

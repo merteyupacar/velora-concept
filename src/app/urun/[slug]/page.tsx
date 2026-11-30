@@ -305,7 +305,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
       {/* ───────── Evinde dene + teklif ───────── */}
       <section id="teklif" className="scroll-mt-32 px-5 pb-24 md:px-10 md:pb-32">
-        <div className="mx-auto max-w-[1400px] overflow-hidden rounded-[2rem] bg-ink text-cream md:rounded-[2.75rem]">
+        <div className="on-dark mx-auto max-w-[1400px] overflow-hidden rounded-[2rem] bg-ink text-cream ring-1 ring-[#cfa66a]/30 md:rounded-[2.75rem]">
           <div className="grid gap-12 p-8 md:p-16 lg:grid-cols-2 lg:items-center lg:p-20">
             <Reveal>
               <p className="eyebrow !text-accent">Evinde Dene</p>

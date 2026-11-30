@@ -22,7 +22,7 @@ export function Header() {
   const shown = hydrated ? count : 0;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/10 bg-cream/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 gold-hairline border-b bg-cream/85 backdrop-blur-md">
       <div className="mx-auto flex h-[4.5rem] max-w-[1400px] items-center justify-between px-5 md:px-10">
         <Link href="/" onClick={() => setOpen(false)} className="shrink-0">
           <Logo />

@@ -34,7 +34,7 @@ export const stories: Record<string, Story> = {
     bg: "#16110e",
     fg: "#f6ede1",
     muted: "#a8998a",
-    accent: "#f0a35a",
+    accent: "#dcb877",
     surface: "#211a15",
     headline: "Kahvenin kendi köşesi.",
     statement:
@@ -76,7 +76,7 @@ export const stories: Record<string, Story> = {
     bg: "#1b120d",
     fg: "#f5eadc",
     muted: "#ab9684",
-    accent: "#d98a4e",
+    accent: "#d6b06f",
     surface: "#271a13",
     headline: "Ahşabın yatay sessizliği.",
     statement:
@@ -160,7 +160,7 @@ export const stories: Record<string, Story> = {
     bg: "#f4f0e9",
     fg: "#1e1511",
     muted: "#7f7163",
-    accent: "#a9743a",
+    accent: "#9a6c38",
     surface: "#e9e2d6",
     headline: "Dikeyde sakin bir ritim.",
     statement:
