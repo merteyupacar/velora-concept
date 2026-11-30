@@ -59,6 +59,12 @@ alter table public.products enable row level security;
 alter table public.designs enable row level security;
 alter table public.inquiries enable row level security;
 
+-- Veri API'si yetkileri (yeni projelerde tablolar API'ye kendiliğinden açılmayabilir)
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant insert on public.designs to anon, authenticated;
+grant insert on public.inquiries to anon, authenticated;
+
 -- Katalog: herkes aktif ürünleri okuyabilir
 create policy "products_public_read" on public.products
   for select to anon, authenticated using (is_active);
