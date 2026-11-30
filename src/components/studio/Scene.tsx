@@ -169,7 +169,7 @@ function Label({
     c.width = w;
     c.height = h;
     ctx.font = font;
-    ctx.fillStyle = variant === "accent" ? "#e4571b" : "rgba(30,21,17,0.86)";
+    ctx.fillStyle = variant === "accent" ? "#8f6331" : "rgba(30,21,17,0.86)";
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, h / 2);
     ctx.fill();
@@ -407,7 +407,7 @@ function PhotoFloor() {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const ctx = c.getContext("2d")!;
-    ctx.strokeStyle = "#e4571b";
+    ctx.strokeStyle = "#e8b44f";
     ctx.lineWidth = 5;
     ctx.strokeRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c);
@@ -503,7 +503,7 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
           <group position-y={0.006}>
             <mesh rotation-x={-Math.PI / 2} layers={OVERLAY_LAYER}>
               <planeGeometry args={[w + 0.14, d + 0.14]} />
-              <meshBasicMaterial color="#e4571b" transparent opacity={0.13} depthWrite={false} />
+              <meshBasicMaterial color="#e8b44f" transparent opacity={0.13} depthWrite={false} />
             </mesh>
             {(
               [
@@ -515,7 +515,7 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
             ).map(([x, z, sx, sz], i) => (
               <mesh key={i} rotation-x={-Math.PI / 2} position={[x, 0.001, z]} layers={OVERLAY_LAYER}>
                 <planeGeometry args={[sx, sz]} />
-                <meshBasicMaterial color="#e4571b" depthWrite={false} />
+                <meshBasicMaterial color="#e8b44f" depthWrite={false} />
               </mesh>
             ))}
           </group>

@@ -13,8 +13,8 @@ export function Footer() {
     <footer className="bg-ink text-cream">
       <div className="mx-auto grid max-w-[1400px] gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-10 md:py-20">
         <div>
-          <Logo />
-          <p className="mt-6 max-w-sm text-sm leading-relaxed text-cream/60">
+          <Logo full light className="w-max" />
+          <p className="mt-8 max-w-sm text-sm leading-relaxed text-cream/60">
             Mobilyayı satın almadan önce kendi odanızda, gerçek ölçüleriyle görün.
           </p>
         </div>

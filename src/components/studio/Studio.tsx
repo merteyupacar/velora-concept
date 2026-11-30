@@ -622,14 +622,14 @@ export function Studio({ products }: { products: Product[] }) {
               {photoUrl && (
                 <>
                   <p className="rounded-xl bg-sand px-3 py-2.5 text-[0.72rem] leading-relaxed text-cocoa">
-                    Turuncu ızgara zemininizin üzerine <strong>yatana kadar</strong> aşağıdaki üç ayarı değiştirin; ardından mobilyayı sürükleyin.
+                    Altın rengi ızgara zemininizin üzerine <strong>yatana kadar</strong> aşağıdaki üç ayarı değiştirin; ardından mobilyayı sürükleyin.
                   </p>
                   <Slider label="Kamera yüksekliği" value={photo.camHeight} min={0.5} max={2.4} step={0.01} format={m} onChange={(v) => st().setPhoto({ camHeight: v })} />
                   <Slider label="Kamera eğimi" value={photo.pitch} min={-45} max={15} step={0.5} format={(v) => `${v.toFixed(1).replace(".", ",")}°`} onChange={(v) => st().setPhoto({ pitch: v })} />
                   <Slider label="Görüş açısı" value={photo.fov} min={25} max={95} step={0.5} format={(v) => `${Math.round(v)}°`} onChange={(v) => st().setPhoto({ fov: v })} />
                   <label className="flex cursor-pointer items-center justify-between text-xs font-semibold">
                     Zemin ızgarasını göster
-                    <input type="checkbox" className="h-4 w-4 accent-[#e4571b]" checked={photo.grid} onChange={(e) => st().setPhoto({ grid: e.target.checked })} />
+                    <input type="checkbox" className="h-4 w-4 accent-[#9a6c38]" checked={photo.grid} onChange={(e) => st().setPhoto({ grid: e.target.checked })} />
                   </label>
                 </>
               )}

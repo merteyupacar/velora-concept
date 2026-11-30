@@ -7,8 +7,8 @@
   --color-ink: #1e1511;
   --color-cocoa: #3d2c23;
   --color-clay: #846f60;
-  --color-accent: #e4571b;
-  --color-accent-deep: #c4460f;
+  --color-accent: #9a6c38;
+  --color-accent-deep: #7a5327;
   --font-display: var(--font-cormorant), "Iowan Old Style", "Times New Roman", serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -225,4 +225,106 @@ model-viewer {
   --poster-color: transparent;
   --progress-bar-color: var(--color-accent);
   --progress-bar-height: 2px;
+}
+
+/* ───────── Ürün tanıtım sayfası ───────── */
+.pp {
+  background: var(--p-bg);
+  color: var(--p-fg);
+}
+.pp-muted {
+  color: var(--p-muted);
+}
+.pp-accent {
+  color: var(--p-accent);
+}
+.pp-surface {
+  background: var(--p-surface);
+}
+.pp-line {
+  border-color: color-mix(in srgb, var(--p-fg) 14%, transparent);
+}
+.pp-btn {
+  background: var(--p-fg);
+  color: var(--p-bg);
+}
+.pp-btn:hover {
+  background: var(--p-accent);
+  color: #fff;
+}
+.pp-btn-ghost {
+  border: 1px solid color-mix(in srgb, var(--p-fg) 30%, transparent);
+  color: var(--p-fg);
+}
+.pp-btn-ghost:hover {
+  background: var(--p-fg);
+  color: var(--p-bg);
+}
+.pp-statement em {
+  font-style: italic;
+  color: var(--p-accent);
+}
+
+/* Kaydırmaya bağlı hareket (destekleyen tarayıcılarda) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-grow {
+      animation: scroll-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes scroll-grow {
+      from {
+        transform: scale(0.86);
+        opacity: 0.4;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    .scroll-pan {
+      animation: scroll-pan linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    @keyframes scroll-pan {
+      from {
+        translate: 0 -6%;
+      }
+      to {
+        translate: 0 6%;
+      }
+    }
+    .scroll-rise {
+      animation: scroll-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    @keyframes scroll-rise {
+      from {
+        opacity: 0;
+        transform: translateY(60px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}
+
+/* Marka: fırçalanmış bronz */
+.text-bronze {
+  background: linear-gradient(180deg, #c9a26a 0%, #a47a45 38%, #6b4622 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.on-dark .text-bronze,
+.text-bronze-light {
+  background: linear-gradient(180deg, #f1dcb2 0%, #cfa66a 45%, #9a6c38 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
