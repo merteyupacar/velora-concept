@@ -129,7 +129,7 @@ export const seedProducts: Product[] = [
     image_width: 744,
     image_height: 1024,
     detail_image_url: "/images/products/silver-ahsap-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/silver-ahsap-ayna.glb",
     sort_order: 5,
   },
   {
@@ -150,7 +150,7 @@ export const seedProducts: Product[] = [
     image_width: 759,
     image_height: 1024,
     detail_image_url: "/images/products/kanyon-ahsap-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/kanyon-ahsap-ayna.glb",
     sort_order: 6,
   },
   {
@@ -171,7 +171,7 @@ export const seedProducts: Product[] = [
     image_width: 759,
     image_height: 1024,
     detail_image_url: "/images/products/alevli-ahsap-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/alevli-ahsap-ayna.glb",
     sort_order: 7,
   },
   {
@@ -192,7 +192,7 @@ export const seedProducts: Product[] = [
     image_width: 759,
     image_height: 1006,
     detail_image_url: "/images/products/yaprak-ahsap-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/yaprak-ahsap-ayna.glb",
     sort_order: 8,
   },
   {
@@ -213,7 +213,7 @@ export const seedProducts: Product[] = [
     image_width: 762,
     image_height: 1006,
     detail_image_url: "/images/products/lale-ahsap-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/lale-ahsap-ayna.glb",
     sort_order: 9,
   },
   {
@@ -234,7 +234,7 @@ export const seedProducts: Product[] = [
     image_width: 759,
     image_height: 1008,
     detail_image_url: "/images/products/flora-ahsap-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/flora-ahsap-ayna.glb",
     sort_order: 10,
   },
   {
@@ -255,7 +255,7 @@ export const seedProducts: Product[] = [
     image_width: 988,
     image_height: 980,
     detail_image_url: "/images/products/nostalgia-tv-bar-detail.jpg",
-    model_url: null,
+    model_url: "/models/nostalgia-tv-bar.glb",
     sort_order: 11,
   },
   {
@@ -276,7 +276,7 @@ export const seedProducts: Product[] = [
     image_width: 658,
     image_height: 879,
     detail_image_url: "/images/products/noma-aynali-bench-detail.jpg",
-    model_url: null,
+    model_url: "/models/noma-aynali-bench.glb",
     sort_order: 12,
   },
   {
@@ -297,7 +297,7 @@ export const seedProducts: Product[] = [
     image_width: 723,
     image_height: 1024,
     detail_image_url: "/images/products/duru-ahsap-bench-ve-ayna-detail.jpg",
-    model_url: null,
+    model_url: "/models/duru-ahsap-bench-ve-ayna.glb",
     sort_order: 13,
   },
   {
@@ -318,7 +318,7 @@ export const seedProducts: Product[] = [
     image_width: 873,
     image_height: 988,
     detail_image_url: "/images/products/elora-cok-amacli-dolap-detail.jpg",
-    model_url: null,
+    model_url: "/models/elora-cok-amacli-dolap.glb",
     sort_order: 14,
   },
   {
@@ -339,7 +339,7 @@ export const seedProducts: Product[] = [
     image_width: 1041,
     image_height: 892,
     detail_image_url: "/images/products/vera-gardirop-detail.jpg",
-    model_url: null,
+    model_url: "/models/vera-gardirop.glb",
     sort_order: 15,
   },
   {
@@ -360,7 +360,7 @@ export const seedProducts: Product[] = [
     image_width: 987,
     image_height: 983,
     detail_image_url: "/images/products/mira-gardirop-detail.jpg",
-    model_url: null,
+    model_url: "/models/mira-gardirop.glb",
     sort_order: 16,
   },
   {
@@ -381,7 +381,7 @@ export const seedProducts: Product[] = [
     image_width: 940,
     image_height: 992,
     detail_image_url: "/images/products/terra-gardirop-detail.jpg",
-    model_url: null,
+    model_url: "/models/terra-gardirop.glb",
     sort_order: 17,
   },
   {
@@ -402,7 +402,7 @@ export const seedProducts: Product[] = [
     image_width: 743,
     image_height: 995,
     detail_image_url: "/images/products/aroma-kahve-kosesi-detail.jpg",
-    model_url: null,
+    model_url: "/models/aroma-kahve-kosesi.glb",
     sort_order: 18,
   },
   {
@@ -423,7 +423,7 @@ export const seedProducts: Product[] = [
     image_width: 706,
     image_height: 1024,
     detail_image_url: "/images/products/majesta-bordo-kahve-kosesi-detail.jpg",
-    model_url: null,
+    model_url: "/models/majesta-bordo-kahve-kosesi.glb",
     sort_order: 19,
   },
   {
@@ -444,7 +444,7 @@ export const seedProducts: Product[] = [
     image_width: 812,
     image_height: 991,
     detail_image_url: "/images/products/kelebek-kitaplik-detail.jpg",
-    model_url: null,
+    model_url: "/models/kelebek-kitaplik.glb",
     sort_order: 20,
   },
   {
@@ -465,7 +465,7 @@ export const seedProducts: Product[] = [
     image_width: 938,
     image_height: 991,
     detail_image_url: "/images/products/viola-konsol-detail.jpg",
-    model_url: null,
+    model_url: "/models/viola-konsol.glb",
     sort_order: 21,
   },
   {
@@ -486,7 +486,7 @@ export const seedProducts: Product[] = [
     image_width: 812,
     image_height: 990,
     detail_image_url: "/images/products/navi-konsol-detail.jpg",
-    model_url: null,
+    model_url: "/models/navi-konsol.glb",
     sort_order: 22,
   },
   {
@@ -507,7 +507,7 @@ export const seedProducts: Product[] = [
     image_width: 961,
     image_height: 983,
     detail_image_url: "/images/products/makeup-trunk-canta-detail.jpg",
-    model_url: null,
+    model_url: "/models/makeup-trunk-canta.glb",
     sort_order: 23,
   },
   {
@@ -528,7 +528,7 @@ export const seedProducts: Product[] = [
     image_width: 849,
     image_height: 993,
     detail_image_url: "/images/products/isikli-makyaj-masasi-detail.jpg",
-    model_url: null,
+    model_url: "/models/isikli-makyaj-masasi.glb",
     sort_order: 24,
   },
   {
@@ -549,7 +549,7 @@ export const seedProducts: Product[] = [
     image_width: 930,
     image_height: 631,
     detail_image_url: "/images/products/glamora-isikli-makyaj-masasi-detail.jpg",
-    model_url: null,
+    model_url: "/models/glamora-isikli-makyaj-masasi.glb",
     sort_order: 25,
   },
   {
@@ -570,7 +570,7 @@ export const seedProducts: Product[] = [
     image_width: 811,
     image_height: 1018,
     detail_image_url: "/images/products/siena-makyaj-masasi-detail.jpg",
-    model_url: null,
+    model_url: "/models/siena-makyaj-masasi.glb",
     sort_order: 26,
   },
   {
@@ -591,7 +591,7 @@ export const seedProducts: Product[] = [
     image_width: 936,
     image_height: 991,
     detail_image_url: "/images/products/tropikal-desenli-puf-detail.jpg",
-    model_url: null,
+    model_url: "/models/tropikal-desenli-puf.glb",
     sort_order: 27,
   },
   {
@@ -612,7 +612,7 @@ export const seedProducts: Product[] = [
     image_width: 809,
     image_height: 991,
     detail_image_url: "/images/products/kelebek-raf-detail.jpg",
-    model_url: null,
+    model_url: "/models/kelebek-raf.glb",
     sort_order: 28,
   },
   {
@@ -633,7 +633,7 @@ export const seedProducts: Product[] = [
     image_width: 569,
     image_height: 963,
     detail_image_url: "/images/products/balon-raf-detail.jpg",
-    model_url: null,
+    model_url: "/models/balon-raf.glb",
     sort_order: 29,
   },
   {
@@ -654,7 +654,7 @@ export const seedProducts: Product[] = [
     image_width: 903,
     image_height: 984,
     detail_image_url: "/images/products/orbis-sehpa-detail.jpg",
-    model_url: null,
+    model_url: "/models/orbis-sehpa.glb",
     sort_order: 30,
   },
   {
@@ -675,7 +675,7 @@ export const seedProducts: Product[] = [
     image_width: 940,
     image_height: 991,
     detail_image_url: "/images/products/aura-klasik-tv-konsolu-detail.jpg",
-    model_url: null,
+    model_url: "/models/aura-klasik-tv-konsolu.glb",
     sort_order: 31,
   },
   {
@@ -696,7 +696,7 @@ export const seedProducts: Product[] = [
     image_width: 960,
     image_height: 982,
     detail_image_url: "/images/products/magma-tablo-detail.jpg",
-    model_url: null,
+    model_url: "/models/magma-tablo.glb",
     sort_order: 32,
   },
   {
@@ -717,7 +717,7 @@ export const seedProducts: Product[] = [
     image_width: 769,
     image_height: 1024,
     detail_image_url: "/images/products/merlot-tablo-detail.jpg",
-    model_url: null,
+    model_url: "/models/merlot-tablo.glb",
     sort_order: 33,
   },
   {
@@ -738,7 +738,7 @@ export const seedProducts: Product[] = [
     image_width: 824,
     image_height: 985,
     detail_image_url: "/images/products/cabarnet-tablo-detail.jpg",
-    model_url: null,
+    model_url: "/models/cabarnet-tablo.glb",
     sort_order: 34,
   },
   {
@@ -759,7 +759,7 @@ export const seedProducts: Product[] = [
     image_width: 960,
     image_height: 983,
     detail_image_url: "/images/products/laren-vitrin-detail.jpg",
-    model_url: null,
+    model_url: "/models/laren-vitrin.glb",
     sort_order: 35,
   },
 ];

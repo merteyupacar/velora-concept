@@ -763,8 +763,7 @@ function buildLaren(tx: TexSet) {
 
   const R = 0.16; // ön köşe yarıçapı
   const base = 0.03;
-  const yb = base,
-    yt = H;
+  const yb = base;
   const zF = D / 2;
 
   // plan şekli: arka köşeler düz, ön köşeler yuvarlak

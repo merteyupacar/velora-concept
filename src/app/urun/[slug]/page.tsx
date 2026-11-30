@@ -338,7 +338,13 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
                 ({formatDims(product)}) zemininize yerleşir.
               </p>
             </div>
-            <ModelViewer src={product.model_url} alt={`${product.name} 3D model`} className="h-[62vh] min-h-[420px] w-full md:h-[78vh]" />
+            <ModelViewer
+              src={product.model_url}
+              alt={`${product.name} 3D model`}
+              className="h-[62vh] min-h-[420px] w-full md:h-[78vh]"
+              autoRotate={product.depth_cm > 15}
+              orbit={product.depth_cm > 15 ? "-28deg 76deg auto" : "-14deg 84deg auto"}
+            />
           </div>
         </section>
       )}
