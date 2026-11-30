@@ -43,12 +43,15 @@ const root = path.resolve(__dirname, "..");
   // fotoğraf dokularını sayfaya veri adresi olarak aktar
   const texDir = path.join(root, "public/textures");
   const urls = {};
-  for (const k of ["walnut_diff", "walnut_nor", "walnut_rough", "oak_diff", "oak_nor", "oak_rough", "fabric_nor"]) {
-    urls[k] = "data:image/jpeg;base64," + fs.readFileSync(path.join(texDir, k + ".jpg")).toString("base64");
+  for (const f of fs.readdirSync(texDir)) {
+    if (!/\.jpe?g$/i.test(f) || f.startsWith("floor_")) continue;
+    urls[f.replace(/\.jpe?g$/i, "")] = "data:image/jpeg;base64," + fs.readFileSync(path.join(texDir, f)).toString("base64");
   }
   await page.evaluate((u) => window.velora.loadTextures(u), urls);
 
-  const slugs = await page.evaluate(() => window.velora.slugs);
+  const onlyIdx = process.argv.indexOf("--only");
+  const only = onlyIdx > -1 ? process.argv[onlyIdx + 1].split(",") : null;
+  const slugs = (await page.evaluate(() => window.velora.slugs)).filter((s) => !only || only.includes(s));
   fs.mkdirSync(path.join(root, "public/models"), { recursive: true });
   for (const slug of slugs) {
     const b64 = await page.evaluate((s) => window.velora.exportOne(s), slug);
