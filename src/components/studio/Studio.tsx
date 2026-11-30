@@ -181,6 +181,17 @@ export function Studio({ products }: { products: Product[] }) {
   const st = useStudio.getState;
 
   const [toast, setToast] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState<string | null>(null);
+  const categories = useMemo(() => [...new Set(usable.map((p) => p.category))].sort((a, b) => a.localeCompare(b, "tr")), [usable]);
+  const listed = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("tr");
+    return usable.filter(
+      (p) =>
+        (!cat || p.category === cat) &&
+        (!q || `${p.name} ${p.code} ${p.category}`.toLocaleLowerCase("tr").includes(q)),
+    );
+  }, [usable, cat, query]);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "save" | "image" | "quote">(null);
   const [qr, setQr] = useState<string | null>(null);
@@ -643,8 +654,33 @@ export function Studio({ products }: { products: Product[] }) {
                 Telefonunuzda <strong>“Odanda Gör (AR)”</strong> düğmesine dokunun, kamerayı zemine tutun; {arProduct.name} gerçek
                 ölçüsüyle ({arProduct.width_cm} × {arProduct.height_cm} × {arProduct.depth_cm} cm) odanıza yerleşir.
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                {usable.map((p) => (
+              <div className="mb-1 space-y-3">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`${usable.length} ürün içinde ara…`}
+                aria-label="Ürün ara"
+                className="field !h-11 text-sm"
+              />
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                {[null, ...categories].map((c) => (
+                  <button
+                    key={c ?? "tumu"}
+                    type="button"
+                    onClick={() => setCat(c)}
+                    aria-pressed={cat === c}
+                    className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-[0.7rem] font-semibold transition-colors ${
+                      cat === c ? "border-ink bg-ink text-cream" : "border-ink/15 text-cocoa hover:border-ink/50"
+                    }`}
+                  >
+                    {c ?? "Tümü"}
+                  </button>
+                ))}
+              </div>
+            </div>
+              <div className="grid max-h-[44vh] grid-cols-2 gap-2 overflow-y-auto pr-1">
+                {listed.map((p) => (
                   <button
                     key={p.slug}
                     type="button"
@@ -676,8 +712,34 @@ export function Studio({ products }: { products: Product[] }) {
 
         {mode !== "ar" && (
           <Section step="02" title="Mobilyalar">
-            <ul className="space-y-2">
-              {usable.map((p) => {
+            <div className="mb-4 space-y-3">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`${usable.length} ürün içinde ara…`}
+                aria-label="Ürün ara"
+                className="field !h-11 text-sm"
+              />
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+                {[null, ...categories].map((c) => (
+                  <button
+                    key={c ?? "tumu"}
+                    type="button"
+                    onClick={() => setCat(c)}
+                    aria-pressed={cat === c}
+                    className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-[0.7rem] font-semibold transition-colors ${
+                      cat === c ? "border-ink bg-ink text-cream" : "border-ink/15 text-cocoa hover:border-ink/50"
+                    }`}
+                  >
+                    {c ?? "Tümü"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <ul className="max-h-[52vh] space-y-2 overflow-y-auto pr-1 lg:max-h-none lg:overflow-visible">
+              {listed.length === 0 && <li className="py-6 text-center text-xs text-clay">Aramanızla eşleşen ürün yok.</li>}
+              {listed.map((p) => {
                 const n = items.filter((i) => i.slug === p.slug).length;
                 return (
                   <li key={p.slug} className="flex items-center gap-3 rounded-2xl border border-ink/10 p-2 transition-colors hover:border-ink/30">
