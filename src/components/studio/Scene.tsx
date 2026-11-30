@@ -1,12 +1,12 @@
 "use client";
 
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, OrbitControls, useGLTF, useTexture } from "@react-three/drei";
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { constrain, useStudio, type PlacedItem, type StudioProduct } from "./store";
-import { floorTexture } from "./textures";
+import { constrain, useStudio, type FloorKind, type PlacedItem, type StudioProduct } from "./store";
+import { floorMeters } from "./textures";
 
 let canvasEl: HTMLCanvasElement | null = null;
 
@@ -54,14 +54,21 @@ export async function captureStage(): Promise<Blob | null> {
 
 /* ------------------------------------------------------------------ */
 
+/** Etiket ve seçim çerçevesi bu katmanda çizilir; temas gölgesi kamerası onları görmez. */
+const OVERLAY_LAYER = 1;
+
 function Lights() {
+  const mode = useStudio((s) => s.mode);
+  const w = useStudio((s) => s.room.width);
+  // ölçülü odada güneş sağ duvardaki pencereden gelir; diğer modlarda yandan-üstten
+  const sun: [number, number, number] = mode === "olcu" ? [w / 2 + 2.6, 3.4, 1.4] : [-3.2, 6, 2.4];
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#cbbba6", 0.62]} />
+      <hemisphereLight args={["#ffffff", "#c9b9a4", mode === "olcu" ? 0.3 : 0.14]} />
       <directionalLight
-        position={[3.5, 6.5, 4.5]}
-        intensity={1.5}
-        color="#fff1de"
+        position={sun}
+        intensity={mode === "olcu" ? 3.4 : 2.4}
+        color="#fff1df"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0003}
@@ -73,12 +80,10 @@ function Lights() {
         shadow-camera-top={9}
         shadow-camera-bottom={-9}
       />
-      <Environment resolution={128} environmentIntensity={0.55}>
-        <color attach="background" args={["#8f8578"]} />
-        <Lightformer form="rect" intensity={3} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
-        <Lightformer form="rect" intensity={1.6} position={[5, 2, 3]} rotation-y={-Math.PI / 2} scale={[6, 4, 1]} color="#fff0dc" />
-        <Lightformer form="rect" intensity={1.1} position={[-5, 2, -2]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} />
-      </Environment>
+      {/* gerçek bir iç mekândan alınmış ışık haritası: yansımalar ve yumuşak dolgu ışığı */}
+      <Suspense fallback={null}>
+        <Environment files="/hdri/apartment_1k.hdr" environmentIntensity={mode === "olcu" ? 0.8 : 0.45} />
+      </Suspense>
     </>
   );
 }
@@ -91,6 +96,10 @@ function CameraRig() {
   const nonce = useStudio((s) => s.viewNonce);
   const photo = useStudio((s) => s.photo);
 
+  useEffect(() => {
+    get().camera.layers.enable(OVERLAY_LAYER);
+  }, [get]);
+
   // serbest kamera: mod / görünüm değişince yeniden kadrajla
   useEffect(() => {
     if (mode === "foto") return;
@@ -100,15 +109,20 @@ function CameraRig() {
       mode === "olcu" ? Math.max(room.width, room.depth) : scanSize ? Math.max(scanSize[0], scanSize[2]) : 5;
     const h = mode === "olcu" ? room.height : scanSize ? scanSize[1] : 2.6;
     camera.rotation.order = "XYZ";
-    camera.fov = 42;
-    if (view === "ust") camera.position.set(0, span * 1.75 + h, 0.01);
+    const inside = view === "ic" && mode === "olcu";
+    camera.fov = inside ? 64 : 42;
+    const target: [number, number, number] = inside
+      ? [0, 1.0, -room.depth / 2 + 0.4]
+      : [0, view === "ust" ? 0 : h * 0.34, 0];
+    if (inside) camera.position.set(-room.width * 0.08, 1.5, room.depth / 2 - 0.12);
+    else if (view === "ust") camera.position.set(0, span * 1.75 + h, 0.01);
     else camera.position.set(span * 0.82, h * 0.9 + span * 0.32, span * 1.28);
     camera.updateProjectionMatrix();
     if (controls) {
-      controls.target.set(0, view === "ust" ? 0 : h * 0.34, 0);
+      controls.target.set(...target);
       controls.update();
     } else {
-      camera.lookAt(0, h * 0.34, 0);
+      camera.lookAt(...target);
     }
   }, [mode, view, nonce, get, controls]);
 
@@ -171,23 +185,101 @@ function Label({
 
   const size = 0.021;
   return (
-    <sprite position={position} scale={[size * aspect, size, 1]} renderOrder={onTop ? 20 : 5}>
+    <sprite position={position} scale={[size * aspect, size, 1]} renderOrder={onTop ? 20 : 5} layers={OVERLAY_LAYER}>
       <spriteMaterial map={texture} sizeAttenuation={false} depthTest={!onTop} depthWrite={false} toneMapped={false} />
     </sprite>
+  );
+}
+
+function Floor({ kind, w, d }: { kind: FloorKind; w: number; d: number }) {
+  const [diff, nor, rough] = useTexture([
+    `/textures/floor_${kind}_diff.jpg`,
+    `/textures/floor_${kind}_nor.jpg`,
+    `/textures/floor_${kind}_rough.jpg`,
+  ]);
+  const maps = useMemo(() => {
+    const m = floorMeters[kind];
+    return [diff, nor, rough].map((src, i) => {
+      const t = src.clone();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(w / m, d / m);
+      t.anisotropy = 8;
+      t.colorSpace = i === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.needsUpdate = true;
+      return t;
+    });
+  }, [diff, nor, rough, kind, w, d]);
+  useEffect(() => () => maps.forEach((t) => t.dispose()), [maps]);
+
+  return (
+    <mesh rotation-x={-Math.PI / 2} receiveShadow>
+      <planeGeometry args={[w, d]} />
+      <meshStandardMaterial
+        map={maps[0]}
+        normalMap={maps[1]}
+        roughnessMap={maps[2]}
+        roughness={kind === "mermer" ? 0.55 : 0.9}
+        normalScale={[0.7, 0.7]}
+      />
+    </mesh>
+  );
+}
+
+const SILL = 0.9;
+function windowSize(len: number, h: number): [number, number] | null {
+  const ww = Math.min(1.7, len - 0.9);
+  const wh = Math.min(1.4, h - 1.2);
+  return ww < 0.6 || wh < 0.5 ? null : [ww, wh];
+}
+
+/** Duvar yüzeyi: pencereli duvarda boşluğun çevresindeki dört parça [x, y, genişlik, yükseklik]. */
+function wallPanels(hasWindow: boolean, len: number, h: number): [number, number, number, number][] {
+  const win = hasWindow ? windowSize(len, h) : null;
+  if (!win) return [[0, h / 2, len, h]];
+  const [ww, wh] = win;
+  const top = SILL + wh;
+  const side = (len - ww) / 2;
+  return [
+    [0, SILL / 2, len, SILL],
+    [0, (top + h) / 2, len, h - top],
+    [-(ww + side) / 2, SILL + wh / 2, side, wh],
+    [(ww + side) / 2, SILL + wh / 2, side, wh],
+  ];
+}
+
+/** Sağ duvardaki pencere: gün ışığının kaynağı. Duvar gibi yalnızca içeriden görünür. */
+function WindowOnWall({ len, h }: { len: number; h: number }) {
+  const win = windowSize(len, h);
+  if (!win) return null;
+  const [ww, wh] = win;
+  const cy = SILL + wh / 2;
+  const f = 0.055;
+  const bars: [number, number, number, number][] = [
+    [0, cy + wh / 2 + f / 2, ww + 2 * f, f],
+    [0, cy - wh / 2 - f / 2, ww + 2 * f, f],
+    [-ww / 2 - f / 2, cy, f, wh],
+    [ww / 2 + f / 2, cy, f, wh],
+    [0, cy, f * 0.7, wh],
+  ];
+  return (
+    <group>
+      <mesh position={[0, cy, -0.02]}>
+        <planeGeometry args={[ww, wh]} />
+        <meshBasicMaterial color="#f3f8fb" toneMapped={false} />
+      </mesh>
+      {bars.map(([x, y, bw, bh], i) => (
+        <mesh key={i} position={[x, y, 0.009]}>
+          <planeGeometry args={[bw, bh]} />
+          <meshStandardMaterial color="#fbfaf7" roughness={0.5} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
 function ParamRoom() {
   const room = useStudio((s) => s.room);
   const { width: w, depth: d, height: h } = room;
-
-  const tex = useMemo(() => {
-    const t = floorTexture(room.floor).clone();
-    t.repeat.set(w / 2, d / 2);
-    t.needsUpdate = true;
-    return t;
-  }, [room.floor, w, d]);
-  useEffect(() => () => tex.dispose(), [tex]);
 
   // içe bakan duvarlar: kameraya yakın olanlar kendiliğinden görünmez olur
   const walls: { key: string; pos: [number, number, number]; rot: number; len: number }[] = [
@@ -200,22 +292,36 @@ function ParamRoom() {
 
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial map={tex} roughness={room.floor === "mermer" ? 0.25 : 0.7} />
-      </mesh>
+      <Suspense
+        fallback={
+          <mesh rotation-x={-Math.PI / 2} receiveShadow>
+            <planeGeometry args={[w, d]} />
+            <meshStandardMaterial color="#cdbfa9" roughness={0.8} />
+          </mesh>
+        }
+      >
+        <Floor kind={room.floor} w={w} d={d} />
+      </Suspense>
       {walls.map((wl) => (
         <group key={wl.key} position={wl.pos} rotation-y={wl.rot}>
-          <mesh position={[0, h / 2, 0]} receiveShadow>
-            <planeGeometry args={[wl.len, h]} />
-            <meshStandardMaterial color={room.wall} roughness={0.95} />
-          </mesh>
+          {wallPanels(wl.key === "sag", wl.len, h).map(([x, y, pw, ph], i) => (
+            <mesh key={i} position={[x, y, 0]} receiveShadow castShadow>
+              <planeGeometry args={[pw, ph]} />
+              <meshStandardMaterial color={room.wall} roughness={0.95} shadowSide={THREE.DoubleSide} />
+            </mesh>
+          ))}
           <mesh position={[0, 0.045, 0.006]}>
             <planeGeometry args={[wl.len, 0.09]} />
             <meshStandardMaterial color="#f8f5ef" roughness={0.6} />
           </mesh>
+          {wl.key === "sag" && <WindowOnWall len={wl.len} h={h} />}
         </group>
       ))}
+      {/* tavan: yalnızca içeriden görünür */}
+      <mesh rotation-x={Math.PI / 2} position={[0, h, 0]} castShadow>
+        <planeGeometry args={[w, d]} />
+        <meshStandardMaterial color="#f7f5f0" roughness={0.95} shadowSide={THREE.DoubleSide} />
+      </mesh>
       <Label position={[0, 0.02, d / 2 + 0.22]} text={fmt(w)} />
       <Label position={[w / 2 + 0.22, 0.02, 0]} text={fmt(d)} />
     </group>
@@ -320,7 +426,7 @@ function PhotoFloor() {
         <shadowMaterial transparent opacity={0.36} />
       </mesh>
       {grid && (
-        <mesh rotation-x={-Math.PI / 2} position={[0, 0.003, -7.5]}>
+        <mesh rotation-x={-Math.PI / 2} position={[0, 0.003, -7.5]} layers={OVERLAY_LAYER}>
           <planeGeometry args={[16, 16]} />
           <meshBasicMaterial map={tex} transparent opacity={0.75} depthWrite={false} toneMapped={false} />
         </mesh>
@@ -395,7 +501,7 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
       {selected && (
         <>
           <group position-y={0.006}>
-            <mesh rotation-x={-Math.PI / 2}>
+            <mesh rotation-x={-Math.PI / 2} layers={OVERLAY_LAYER}>
               <planeGeometry args={[w + 0.14, d + 0.14]} />
               <meshBasicMaterial color="#e4571b" transparent opacity={0.13} depthWrite={false} />
             </mesh>
@@ -407,7 +513,7 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
                 [-(w + 0.14) / 2, 0, b, d + 0.14],
               ] as const
             ).map(([x, z, sx, sz], i) => (
-              <mesh key={i} rotation-x={-Math.PI / 2} position={[x, 0.001, z]}>
+              <mesh key={i} rotation-x={-Math.PI / 2} position={[x, 0.001, z]} layers={OVERLAY_LAYER}>
                 <planeGeometry args={[sx, sz]} />
                 <meshBasicMaterial color="#e4571b" depthWrite={false} />
               </mesh>
@@ -449,6 +555,8 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
       camera={{ fov: 42, near: 0.05, far: 90, position: [3.6, 3.6, 5.6] }}
       onCreated={({ gl }) => {
         canvasEl = gl.domElement;
+        gl.toneMapping = THREE.NeutralToneMapping;
+        gl.toneMappingExposure = 1.0;
       }}
       onPointerMissed={() => useStudio.getState().select(null)}
       style={{ touchAction: "none" }}
@@ -458,6 +566,17 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
       <CameraRig />
       {mode === "olcu" && <ParamRoom />}
       {mode === "tarama" && <ScanStage />}
+      {mode !== "tarama" && items.length > 0 && (
+        <ContactShadows
+          position={[0, 0.004, isPhoto ? -4 : 0]}
+          scale={isPhoto ? 16 : 12}
+          resolution={1024}
+          far={0.7}
+          blur={1.4}
+          opacity={0.7}
+          color="#1a120c"
+        />
+      )}
       {isPhoto && <PhotoFloor />}
       {items.map((it) => {
         const p = catalog.get(it.slug);
@@ -474,7 +593,7 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
           enabled={!dragging}
           enableDamping
           dampingFactor={0.09}
-          minDistance={1.2}
+          minDistance={0.6}
           maxDistance={20}
           maxPolarAngle={Math.PI / 2 - 0.03}
         />

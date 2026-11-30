@@ -71,9 +71,9 @@ export function ModelViewer({
           max-camera-orbit="auto 92deg auto"
           shadow-intensity="1.1"
           shadow-softness="0.9"
-          environment-image="neutral"
-          tone-mapping="commerce"
-          exposure="1.05"
+          environment-image="/hdri/apartment_1k.hdr"
+          tone-mapping="neutral"
+          exposure="0.9"
           interaction-prompt="none"
           touch-action="pan-y"
           style={{ width: "100%", height: "100%", background: "transparent" }}

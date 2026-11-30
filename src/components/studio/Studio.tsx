@@ -369,7 +369,7 @@ export function Studio({ products }: { products: Product[] }) {
 
   const hint =
     mode === "olcu"
-      ? "Mobilyayı sürükleyin · boş alandan odayı çevirin"
+      ? "Mobilyayı sürükleyin · boş alandan bakışı çevirin"
       : mode === "tarama"
         ? scanUrl
           ? "Mobilyayı sürükleyin · boş alandan taramayı çevirin"
@@ -436,7 +436,7 @@ export function Studio({ products }: { products: Product[] }) {
 
           {(mode === "olcu" || (mode === "tarama" && scanUrl)) && (
             <div className="absolute right-4 top-4 flex rounded-full bg-cream/90 p-1 shadow-sm backdrop-blur">
-              {(["perspektif", "ust"] as const).map((v) => (
+              {(mode === "olcu" ? (["ic", "perspektif", "ust"] as const) : (["perspektif", "ust"] as const)).map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -445,7 +445,7 @@ export function Studio({ products }: { products: Product[] }) {
                     view === v ? "bg-ink text-cream" : "text-cocoa hover:text-accent"
                   }`}
                 >
-                  {v === "perspektif" ? "3D" : "Üstten"}
+                  {v === "ic" ? "İçeriden" : v === "perspektif" ? "3D" : "Üstten"}
                 </button>
               ))}
             </div>
@@ -567,7 +567,7 @@ export function Studio({ products }: { products: Product[] }) {
                         room.floor === f.id ? "border-ink bg-ink text-cream" : "border-ink/15 hover:border-ink/50"
                       }`}
                     >
-                      <span className="h-6 w-6 shrink-0 rounded-md border border-black/10" style={{ background: f.swatch }} />
+                      <span className="h-6 w-6 shrink-0 rounded-md border border-black/10 bg-cover bg-center" style={{ backgroundImage: `url(${f.swatch})` }} />
                       {f.label}
                     </button>
                   ))}

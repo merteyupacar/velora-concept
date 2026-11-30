@@ -6,7 +6,7 @@ import type { Product } from "@/lib/products";
 
 export type RoomMode = "olcu" | "tarama" | "foto" | "ar";
 export type FloorKind = "mese" | "ceviz" | "mermer" | "beton";
-export type ViewKind = "perspektif" | "ust";
+export type ViewKind = "ic" | "perspektif" | "ust";
 
 export type StudioProduct = Pick<
   Product,
@@ -117,7 +117,7 @@ export const useStudio = create<StudioState>()(
 
       selectedId: null,
       dragging: false,
-      view: "perspektif",
+      view: "ic",
       viewNonce: 0,
       photoUrl: null,
       photoAspect: 4 / 3,
@@ -154,7 +154,7 @@ export const useStudio = create<StudioState>()(
               return { ...i, x, z };
             });
           }
-          return { mode, items, view: "perspektif", viewNonce: s.viewNonce + 1, selectedId: null };
+          return { mode, items, view: mode === "olcu" ? "ic" : "perspektif", viewNonce: s.viewNonce + 1, selectedId: null };
         }),
 
       setRoom: (patch, catalog) =>
@@ -304,7 +304,7 @@ export const useStudio = create<StudioState>()(
           room: { ...defaultRoom, ...room },
           items: items.map((i) => ({ ...i, id: uid() })),
           selectedId: null,
-          view: "perspektif",
+          view: "ic",
           viewNonce: s.viewNonce + 1,
         })),
     }),

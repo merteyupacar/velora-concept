@@ -7,6 +7,7 @@
  * komutuyla public/models altındaki GLB dosyalarını üretmek için kullanılır.
  */
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type V3 = [number, number, number];
@@ -43,48 +44,75 @@ function canvasTexture(
   return t;
 }
 
-/** Kutu yüzeylerinin UV'lerini fiziksel ölçüye göre ölçekler (1 doku = texMeters metre). */
-function worldUV(
-  g: THREE.BoxGeometry,
-  w: number,
-  h: number,
-  d: number,
-  texMeters: number,
-  ou = 0,
-  ov = 0,
-  vMeters = texMeters,
+/** Dışarıdan yüklenen fotoğraf dokuları (public/textures). */
+export type TexSet = Record<string, HTMLImageElement>;
+
+function imgTex(img: HTMLImageElement, srgb: boolean) {
+  const t = new THREE.Texture(img);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 8;
+  t.userData.mimeType = "image/jpeg";
+  t.needsUpdate = true;
+  return t;
+}
+
+/** diff + normal + pürüzlülük haritalarından PBR malzeme. */
+function pbr(
+  name: string,
+  tex: TexSet,
+  key: string,
+  opts: { roughness?: number; normalScale?: number; color?: number } = {},
 ) {
+  return new THREE.MeshStandardMaterial({
+    name,
+    color: opts.color ?? 0xffffff,
+    map: imgTex(tex[`${key}_diff`], true),
+    normalMap: imgTex(tex[`${key}_nor`], false),
+    roughnessMap: imgTex(tex[`${key}_rough`], false),
+    roughness: opts.roughness ?? 1,
+    normalScale: new THREE.Vector2(opts.normalScale ?? 1, opts.normalScale ?? 1),
+    metalness: 0,
+  });
+}
+
+type UVOpts = { meters: number; vMeters?: number; ou?: number; ov?: number; rotate?: boolean };
+
+/** UV'leri fiziksel ölçüye göre kutu projeksiyonuyla üretir (1 doku = meters metre). */
+function projectUV(g: THREE.BufferGeometry, o: UVOpts) {
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const nor = g.attributes.normal as THREE.BufferAttribute;
   const uv = g.attributes.uv as THREE.BufferAttribute;
-  const dims: [number, number][] = [
-    [d, h],
-    [d, h],
-    [w, d],
-    [w, d],
-    [w, h],
-    [w, h],
-  ];
-  for (let f = 0; f < 6; f++) {
-    for (let i = 0; i < 4; i++) {
-      const k = f * 4 + i;
-      uv.setXY(
-        k,
-        (uv.getX(k) * dims[f][0]) / texMeters + ou,
-        (uv.getY(k) * dims[f][1]) / vMeters + ov,
-      );
+  const vm = o.vMeters ?? o.meters;
+  for (let i = 0; i < pos.count; i++) {
+    const ax = Math.abs(nor.getX(i));
+    const ay = Math.abs(nor.getY(i));
+    const az = Math.abs(nor.getZ(i));
+    let u: number;
+    let v: number;
+    if (ax >= ay && ax >= az) {
+      u = pos.getZ(i);
+      v = pos.getY(i);
+    } else if (ay >= az) {
+      u = pos.getX(i);
+      v = pos.getZ(i);
+    } else {
+      u = pos.getX(i);
+      v = pos.getY(i);
     }
+    if (o.rotate) [u, v] = [v, u];
+    uv.setXY(i, u / o.meters + (o.ou ?? 0), v / vm + (o.ov ?? 0));
   }
 }
 
-function box(
-  w: number,
-  h: number,
-  d: number,
-  mat: THREE.Material,
-  pos: V3,
-  tex?: { meters: number; vMeters?: number; ou?: number; ov?: number },
-) {
-  const g = new THREE.BoxGeometry(w, h, d);
-  if (tex) worldUV(g, w, h, d, tex.meters, tex.ou ?? 0, tex.ov ?? 0, tex.vMeters);
+/** Kenarları hafif yuvarlatılmış kutu: gerçek mobilyadaki pah, ışığı yakalar. */
+function box(w: number, h: number, d: number, mat: THREE.Material, pos: V3, tex?: UVOpts, radius = 0.0025) {
+  const min = Math.min(w, h, d);
+  const g =
+    min >= 0.012 && radius > 0
+      ? new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, min * 0.3))
+      : new THREE.BoxGeometry(w, h, d);
+  if (tex) projectUV(g, tex);
   const m = new THREE.Mesh(g, mat);
   m.position.set(pos[0], pos[1], pos[2]);
   return m;
@@ -97,68 +125,6 @@ function std(params: THREE.MeshStandardMaterialParameters & { name: string }) {
 /* ------------------------------------------------------------------ */
 /* Dokular                                                             */
 /* ------------------------------------------------------------------ */
-
-function walnutTexture() {
-  return canvasTexture(1024, 512, (ctx, w, h) => {
-    const r = rng(36);
-    ctx.fillStyle = "#5b3725";
-    ctx.fillRect(0, 0, w, h);
-    // geniş ton bantları
-    for (let i = 0; i < 16; i++) {
-      const y = r() * h;
-      const bh = 20 + r() * 70;
-      ctx.fillStyle =
-        r() > 0.5 ? `rgba(46,22,12,${0.05 + r() * 0.12})` : `rgba(150,92,56,${0.04 + r() * 0.1})`;
-      ctx.fillRect(0, y, w, bh);
-      if (y + bh > h) ctx.fillRect(0, y - h, w, bh);
-    }
-    // ince damarlar (yatayda kusursuz döşenir)
-    for (let i = 0; i < 330; i++) {
-      const y0 = r() * h;
-      const amp = 1 + r() * 7;
-      const f1 = 1 + Math.floor(r() * 3);
-      const f2 = 2 + Math.floor(r() * 5);
-      const p1 = r() * Math.PI * 2;
-      const p2 = r() * Math.PI * 2;
-      const dark = r() > 0.38;
-      ctx.strokeStyle = dark
-        ? `rgba(38,18,10,${0.05 + r() * 0.28})`
-        : `rgba(176,112,70,${0.04 + r() * 0.16})`;
-      ctx.lineWidth = 0.6 + r() * 1.8;
-      ctx.beginPath();
-      for (let x = 0; x <= w; x += 8) {
-        const t = (x / w) * Math.PI * 2;
-        const y = y0 + Math.sin(t * f1 + p1) * amp + Math.sin(t * f2 + p2) * amp * 0.35;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-  });
-}
-
-function oakTexture() {
-  return canvasTexture(512, 512, (ctx, w, h) => {
-    const r = rng(14);
-    ctx.fillStyle = "#a88560";
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 260; i++) {
-      const x0 = r() * w;
-      ctx.strokeStyle =
-        r() > 0.5 ? `rgba(120,82,46,${0.06 + r() * 0.2})` : `rgba(214,174,128,${0.05 + r() * 0.16})`;
-      ctx.lineWidth = 0.6 + r() * 1.6;
-      ctx.beginPath();
-      const amp = 1 + r() * 4;
-      const p = r() * 6.28;
-      for (let y = 0; y <= h; y += 8) {
-        const x = x0 + Math.sin((y / h) * Math.PI * 2 + p) * amp;
-        if (y === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-  });
-}
 
 /** Kahverengi-krem kazayağı dokuması. */
 function houndstoothTexture() {
@@ -200,15 +166,15 @@ function houndstoothTexture() {
 /* VC-36 · Arden Ahşap Konsol — 160 × 40 × 35 cm                       */
 /* ------------------------------------------------------------------ */
 
-export function buildArden() {
+export function buildArden(tx: TexSet) {
   const W = 1.6,
     H = 0.4,
     D = 0.35;
   const g = new THREE.Group();
   g.name = "VC-36 Arden Ahşap Konsol";
-  const wood = std({ name: "Ceviz", map: walnutTexture(), roughness: 0.48, metalness: 0 });
+  const wood = pbr("Ceviz kaplama", tx, "walnut", { roughness: 0.62, normalScale: 0.7 });
   const dark = std({ name: "Gölge", color: 0x140c08, roughness: 0.9 });
-  const tex = (ou: number, ov: number) => ({ meters: 0.9, vMeters: 0.45, ou, ov });
+  const tex = (ou: number, ov: number) => ({ meters: 1.15, ou, ov });
 
   const legH = 0.09;
   const t = 0.024; // gövde kalınlığı
@@ -247,15 +213,22 @@ export function buildArden() {
 /* VC-9 · Luna Puf — 60 × 42 × 45 cm                                   */
 /* ------------------------------------------------------------------ */
 
-export function buildLuna() {
+export function buildLuna(tx: TexSet) {
   const W = 0.6,
     D = 0.45;
   const g = new THREE.Group();
   g.name = "VC-9 Luna Puf";
 
-  const lacquer = std({ name: "Siyah lake", color: 0x161514, roughness: 0.22, metalness: 0.05 });
+  const lacquer = std({ name: "Siyah lake", color: 0x0b0a0a, roughness: 0.3, metalness: 0.0 });
   const fabricTex = houndstoothTexture();
-  const fabric = std({ name: "Kazayağı kumaş", map: fabricTex, roughness: 0.95, metalness: 0 });
+  const fabric = std({
+    name: "Kazayağı kumaş",
+    map: fabricTex,
+    normalMap: imgTex(tx.fabric_nor, false),
+    normalScale: new THREE.Vector2(1.6, 1.6),
+    roughness: 0.97,
+    metalness: 0,
+  });
 
   // --- gövde: bükülmüş tek parça profil, derinlik boyunca çekilir ---
   const t = 0.022;
@@ -335,16 +308,16 @@ export function buildLuna() {
 /* VC-14 · Lavin Gardırop — 180 × 280 × 55 cm                          */
 /* ------------------------------------------------------------------ */
 
-export function buildLavin() {
+export function buildLavin(tx: TexSet) {
   const W = 1.8,
     H = 2.8,
     D = 0.55;
   const g = new THREE.Group();
   g.name = "VC-14 Lavin Gardırop";
 
-  const white = std({ name: "Beyaz membran", color: 0xf0ede7, roughness: 0.55, metalness: 0 });
+  const white = std({ name: "Beyaz membran", color: 0xefece6, roughness: 0.42, metalness: 0 });
   const gapMat = std({ name: "Derz", color: 0x8d8880, roughness: 0.9 });
-  const handleMat = std({ name: "Ahşap kulp", map: oakTexture(), roughness: 0.5 });
+  const handleMat = pbr("Meşe kulp", tx, "oak", { roughness: 0.7, normalScale: 0.8, color: 0xd8c2a4 });
 
   const doorT = 0.02;
   // gövde
@@ -412,10 +385,7 @@ export function buildLavin() {
   for (const seam of [-doorW, doorW]) {
     for (const s of [-1, 1]) {
       g.add(
-        box(0.026, 0.86, 0.03, handleMat, [seam + s * 0.0165, 0.99, D / 2 + 0.015 + 0.008], {
-          meters: 0.5,
-          ou: s * 0.3,
-        }),
+        box(0.026, 0.86, 0.03, handleMat, [seam + s * 0.0165, 0.99, D / 2 + 0.015 + 0.008], { meters: 0.6, ou: s * 0.3 }, 0.005),
       );
     }
   }
@@ -590,7 +560,7 @@ export function buildMokka() {
   return g;
 }
 
-export const builders: Record<string, () => THREE.Group> = {
+export const builders: Record<string, (tx: TexSet) => THREE.Group> = {
   "mokka-kahve-kosesi": buildMokka,
   "arden-ahsap-konsol": buildArden,
   "luna-puf": buildLuna,

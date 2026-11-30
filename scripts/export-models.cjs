@@ -40,6 +40,14 @@ const root = path.resolve(__dirname, "..");
   );
   await page.addScriptTag({ content: code });
 
+  // fotoğraf dokularını sayfaya veri adresi olarak aktar
+  const texDir = path.join(root, "public/textures");
+  const urls = {};
+  for (const k of ["walnut_diff", "walnut_nor", "walnut_rough", "oak_diff", "oak_nor", "oak_rough", "fabric_nor"]) {
+    urls[k] = "data:image/jpeg;base64," + fs.readFileSync(path.join(texDir, k + ".jpg")).toString("base64");
+  }
+  await page.evaluate((u) => window.velora.loadTextures(u), urls);
+
   const slugs = await page.evaluate(() => window.velora.slugs);
   fs.mkdirSync(path.join(root, "public/models"), { recursive: true });
   for (const slug of slugs) {

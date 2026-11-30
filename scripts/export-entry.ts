@@ -1,7 +1,19 @@
 /* Tarayıcıda çalışır: modelleri kurar, GLB olarak dışa aktarır ve önizleme çizer. */
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { builders } from "../src/lib/furniture/builders";
+import { builders, type TexSet } from "../src/lib/furniture/builders";
+
+const tex: TexSet = {};
+async function loadTextures(urls: Record<string, string>) {
+  await Promise.all(
+    Object.entries(urls).map(async ([k, url]) => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      tex[k] = img;
+    }),
+  );
+}
 
 function toBase64(buf: ArrayBuffer) {
   const bytes = new Uint8Array(buf);
@@ -13,7 +25,7 @@ function toBase64(buf: ArrayBuffer) {
 }
 
 async function exportOne(slug: string) {
-  const group = builders[slug]();
+  const group = builders[slug](tex);
   const exporter = new GLTFExporter();
   const glb = (await exporter.parseAsync(group, { binary: true })) as ArrayBuffer;
   return toBase64(glb);
@@ -22,11 +34,11 @@ async function exportOne(slug: string) {
 function preview(slug: string, canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(canvas.width, canvas.height, false);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xe9dfd0);
-  const group = builders[slug]();
+  const group = builders[slug](tex);
   group.traverse((o) => {
     o.castShadow = true;
     o.receiveShadow = true;
@@ -60,5 +72,5 @@ function preview(slug: string, canvas: HTMLCanvasElement) {
 }
 
 Object.assign(window as unknown as Record<string, unknown>, {
-  velora: { slugs: Object.keys(builders), exportOne, preview },
+  velora: { slugs: Object.keys(builders), exportOne, preview, loadTextures },
 });
