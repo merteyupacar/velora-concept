@@ -16,7 +16,7 @@ export function AddToSelection({ slug }: { slug: string }) {
     return (
       <Link href="/teklif" className="btn btn-ghost w-full sm:w-auto">
         <Check />
-        {justAdded ? "Eklendi — listeye git" : "Teklif listenizde — listeye git"}
+        {justAdded ? "Eklendi — sepete git" : "Sepetinizde — sepete git"}
       </Link>
     );
   }
@@ -30,7 +30,7 @@ export function AddToSelection({ slug }: { slug: string }) {
       }}
     >
       <Plus />
-      Teklif Listesine Ekle
+      Sepete Ekle
     </button>
   );
 }

@@ -3,7 +3,7 @@ import { getProducts } from "@/lib/data";
 import { InquiryClient } from "@/components/InquiryClient";
 
 export const metadata: Metadata = {
-  title: "Teklif İste",
+  title: "Sepetim",
   description: "Seçtiğiniz Velora Concept parçaları için teklif isteyin.",
 };
 

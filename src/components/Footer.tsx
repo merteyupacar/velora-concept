@@ -30,7 +30,7 @@ export function Footer() {
         <div>
           <p className="eyebrow !text-cream/40">İletişim</p>
           <ul className="mt-5 space-y-3 text-sm">
-            <li><Link className="hover:text-accent" href="/teklif">Teklif isteyin</Link></li>
+            <li><Link className="hover:text-accent" href="/teklif">Sepetim</Link></li>
           </ul>
         </div>
       </div>

@@ -70,3 +70,6 @@ export const Eye = (p: P) => (
 export const ArrowDown = (p: P) => (
   <svg {...base} {...p}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
 );
+export const Sparkle = (p: P) => (
+  <svg {...base} {...p}><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z" /><path d="M19 15c.2 1.4.8 2 2 2.2-1.2.2-1.8.8-2 2.2-.2-1.4-.8-2-2-2.2 1.2-.2 1.8-.8 2-2.2Z" /></svg>
+);

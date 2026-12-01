@@ -44,6 +44,11 @@ export function halfExtents(p: Pick<StudioProduct, "width_cm" | "depth_cm">, rot
 }
 
 /** Konumu moda göre sınırlar; ölçülü odada duvarlara yaslar. */
+/** Fotoğrafı yüklenmiş "Odam" görünümünde mobilyalar 3D odanın sınırları içinde kalır. */
+export function boundMode(s: { mode: RoomMode; activeRoomId: string | null }): RoomMode {
+  return s.mode === "foto" && s.activeRoomId ? "olcu" : s.mode;
+}
+
 export function constrain(
   mode: RoomMode,
   room: Room,
@@ -91,6 +96,9 @@ type StudioState = {
   arSlug: string | null;
   renderActive: boolean;
   renderSamples: number;
+  /** Müşterinin kendi odası (Odalarım'dan); yokken null */
+  activeRoomId: string | null;
+  activeRoomName: string | null;
   /** Sahne durunca ışın izlemeye otomatik geçilsin mi. */
   realistic: boolean;
 
@@ -105,6 +113,8 @@ type StudioState = {
   setArSlug: (slug: string | null) => void;
   setRenderActive: (v: boolean) => void;
   setRenderSamples: (n: number) => void;
+  setActiveRoom: (id: string | null, name?: string | null) => void;
+  applyRoom: (v: { room: Room; photo: Partial<PhotoSettings>; items: Omit<PlacedItem, "id">[] }) => void;
   setRealistic: (v: boolean) => void;
 
   addItem: (p: StudioProduct, catalog: Map<string, StudioProduct>) => string;
@@ -144,13 +154,15 @@ export const useStudio = create<StudioState>()(
       arSlug: null,
       renderActive: false,
       renderSamples: 0,
+      activeRoomId: null,
+      activeRoomName: null,
       realistic: true,
 
       setMode: (mode, catalog) =>
         set((s) => {
           if (mode === s.mode) return s;
           let items = s.items;
-          if (mode === "foto" && items.length) {
+          if (mode === "foto" && items.length && !s.activeRoomId) {
             // seçkiyi kameranın önüne, yan yana ve yüzü kameraya dönük diz
             const widths = items.map((i) => (catalog.get(i.slug)?.width_cm ?? 80) / 100);
             const total = widths.reduce((a, w) => a + w, 0) + 0.25 * (items.length - 1);
@@ -160,7 +172,7 @@ export const useStudio = create<StudioState>()(
               cursor += widths[k] + 0.25;
               return { ...i, x, z: -3.4, rot: 0 };
             });
-          } else if (mode === "olcu" && s.mode === "foto" && items.length) {
+          } else if (mode === "olcu" && s.mode === "foto" && items.length && !s.activeRoomId) {
             const cx = items.reduce((a, i) => a + i.x, 0) / items.length;
             const cz = items.reduce((a, i) => a + i.z, 0) / items.length;
             items = items.map((i) => ({ ...i, x: i.x - cx, z: i.z - cz }));
@@ -180,7 +192,7 @@ export const useStudio = create<StudioState>()(
         set((s) => {
           const room = { ...s.room, ...patch };
           const items =
-            s.mode === "olcu"
+            boundMode(s) === "olcu"
               ? s.items.map((i) => {
                   const p = catalog.get(i.slug);
                   if (!p) return i;
@@ -227,6 +239,15 @@ export const useStudio = create<StudioState>()(
       setArSlug: (arSlug) => set({ arSlug }),
       setRenderActive: (renderActive) => set({ renderActive, renderSamples: 0 }),
       setRenderSamples: (renderSamples) => set({ renderSamples }),
+      setActiveRoom: (activeRoomId, activeRoomName = null) => set({ activeRoomId, activeRoomName }),
+      applyRoom: ({ room, photo, items }) =>
+        set((s) => ({
+          room,
+          photo: { ...s.photo, ...photo },
+          items: items.map((i) => ({ ...i, id: uid() })),
+          selectedId: null,
+          viewNonce: s.viewNonce + 1,
+        })),
       setRealistic: (realistic) => set({ realistic }),
 
       addItem: (p, catalog) => {
@@ -236,10 +257,10 @@ export const useStudio = create<StudioState>()(
         let x = 0;
         let z = 0;
         let rot = 0;
-        if (s.mode === "foto") {
+        if (s.mode === "foto" && !s.activeRoomId) {
           x = ((n % 3) - 1) * 0.9 * (n ? 1 : 0);
           z = -3.2;
-        } else if (s.mode === "olcu") {
+        } else if (boundMode(s) === "olcu") {
           // sırayla arka duvar, sol duvar, sağ duvar ve oda ortasında boş yer ara
           const free = (cx: number, cz: number, ex: number, ez: number) =>
             s.items.every((i) => {
@@ -282,7 +303,7 @@ export const useStudio = create<StudioState>()(
           x = ((n % 3) - 1) * 0.8 * (n ? 1 : 0);
           z = 0;
         }
-        const y = defaultElevation(p, s.mode === "olcu" ? s.room.height : 3);
+        const y = defaultElevation(p, boundMode(s) === "olcu" ? s.room.height : 3);
         set({ items: [...s.items, { id, slug: p.slug, x, z, y, rot: rot < 0 ? rot + Math.PI * 2 : rot }], selectedId: id });
         return id;
       },
@@ -296,14 +317,14 @@ export const useStudio = create<StudioState>()(
             if (i.id !== id) return i;
             let rot = (i.rot + delta) % (Math.PI * 2);
             if (rot < 0) rot += Math.PI * 2;
-            const [x, z] = constrain(s.mode, s.room, p, i.x, i.z, rot, false);
+            const [x, z] = constrain(boundMode(s), s.room, p, i.x, i.z, rot, false);
             return { ...i, rot, x, z };
           }),
         })),
 
       liftItem: (id, delta, p) =>
         set((s) => {
-          const max = Math.max(0, (s.mode === "olcu" ? s.room.height : 3.5) - p.height_cm / 100);
+          const max = Math.max(0, (boundMode(s) === "olcu" ? s.room.height : 3.5) - p.height_cm / 100);
           return {
             items: s.items.map((i) =>
               i.id === id ? { ...i, y: Math.round(Math.max(0, Math.min(max, (i.y ?? 0) + delta)) * 100) / 100 } : i,
@@ -317,7 +338,7 @@ export const useStudio = create<StudioState>()(
         if (!src) return;
         const nid = uid();
         const [ex] = halfExtents(p, src.rot);
-        const [x, z] = constrain(s.mode, s.room, p, src.x + ex * 2 + 0.15, src.z, src.rot, false);
+        const [x, z] = constrain(boundMode(s), s.room, p, src.x + ex * 2 + 0.15, src.z, src.rot, false);
         set({ items: [...s.items, { ...src, id: nid, x, z }], selectedId: nid });
       },
 

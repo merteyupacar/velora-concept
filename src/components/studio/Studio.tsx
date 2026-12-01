@@ -18,6 +18,7 @@ import {
   Copy,
   Cube,
   ArrowDown,
+  Sparkle,
   Download,
   Eye,
   Phone,
@@ -30,6 +31,8 @@ import {
   Upload,
 } from "@/components/icons";
 import { captureStage } from "./Scene";
+import { MyRoom, PICK_ROOM_EVENT } from "./MyRoom";
+import { toJpegDataUrl } from "@/lib/rooms";
 import { PT_TARGET_SAMPLES } from "./PathTrace";
 import { ROOM_LIMITS, useStudio, type RoomMode, type StudioProduct } from "./store";
 import { floorOptions, wallOptions } from "./textures";
@@ -50,7 +53,7 @@ function StageNote({ children }: { children: ReactNode }) {
 const modeTabs: { id: RoomMode; label: string; icon: typeof Ruler }[] = [
   { id: "olcu", label: "Ölçülerle", icon: Ruler },
   { id: "tarama", label: "3D Tarama", icon: Scan },
-  { id: "foto", label: "Fotoğraf", icon: Camera },
+  { id: "foto", label: "Odam", icon: Camera },
   { id: "ar", label: "Canlı AR", icon: Phone },
 ];
 
@@ -180,6 +183,8 @@ export function Studio({ products }: { products: Product[] }) {
   const scanSize = useStudio((s) => s.scanSize);
   const scanError = useStudio((s) => s.scanError);
   const arSlug = useStudio((s) => s.arSlug);
+  const activeRoomId = useStudio((s) => s.activeRoomId);
+  const activeRoomName = useStudio((s) => s.activeRoomName);
   const renderActive = useStudio((s) => s.renderActive);
   const renderSamples = useStudio((s) => s.renderSamples);
 
@@ -298,20 +303,6 @@ export function Studio({ products }: { products: Product[] }) {
   }, [catalog, st]);
 
   /* ---- eylemler ---- */
-  const onPhoto = (file: File) => {
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      st().loadPhoto(url, img.naturalWidth / img.naturalHeight);
-      st().setMode("foto", catalog);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      notify("Bu görsel açılamadı. JPG veya PNG deneyin.");
-    };
-    img.src = url;
-  };
-
   const onScan = (file: File) => {
     if (!/\.(glb|gltf)$/i.test(file.name)) {
       st().setScanError("Lütfen .glb biçiminde bir 3D tarama dosyası seçin.");
@@ -364,6 +355,30 @@ export function Studio({ products }: { products: Product[] }) {
     a.download = "velora-evinde-dene.jpg";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  /* ---- yapay zekâ ile fotoğraf gerçekliğinde render ---- */
+  const [ai, setAi] = useState<{ status: "idle" | "loading" | "done" | "error"; image?: string; before?: string; error?: string }>({
+    status: "idle",
+  });
+  async function onAiRender() {
+    setAi({ status: "loading" });
+    try {
+      const blob = await captureStage();
+      if (!blob) throw new Error("Görüntü alınamadı.");
+      const before = await toJpegDataUrl(blob, 1536, 0.88);
+      setAi({ status: "loading", before });
+      const r = await fetch("/api/ai-render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: before, slugs: [...new Set(items.map((i) => i.slug))], kind: mode === "foto" ? "photo" : "room" }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.image) throw new Error(j.error ?? "Fotoğraf üretilemedi.");
+      setAi({ status: "done", image: j.image, before });
+    } catch (e) {
+      setAi({ status: "error", error: e instanceof Error ? e.message : "Fotoğraf üretilemedi." });
+    }
   }
 
   async function onQuote() {
@@ -449,9 +464,9 @@ export function Studio({ products }: { products: Product[] }) {
               <p className="mt-2 text-sm leading-relaxed text-clay">
                 Zeminin göründüğü, göz hizasından çekilmiş bir fotoğraf en iyi sonucu verir.
               </p>
-              <FileButton accept="image/*" onFile={onPhoto} className="btn btn-accent mt-6">
-                <Upload /> Fotoğraf Yükle
-              </FileButton>
+              <button type="button" className="btn btn-accent mt-6" onClick={() => window.dispatchEvent(new Event(PICK_ROOM_EVENT))}>
+                <Upload /> Odamın Fotoğrafını Yükle
+              </button>
             </div>
           ) : (
             <div className="relative" style={{ width: boxW || "100%", height: boxH || "100%" }}>
@@ -477,8 +492,9 @@ export function Studio({ products }: { products: Product[] }) {
             ))}
           </div>
 
-          {(mode === "olcu" || (mode === "tarama" && scanUrl)) && (
-            <div className="absolute right-4 top-4 flex flex-col items-end gap-2">
+          {(mode === "olcu" || (mode === "tarama" && scanUrl) || (mode === "foto" && photoUrl)) && (
+            <div className="absolute right-4 top-4 z-10 flex flex-col items-end gap-2">
+            {mode !== "foto" && (
             <div className="flex rounded-full bg-cream/90 p-1 shadow-sm backdrop-blur">
               {(mode === "olcu" ? (["ic", "perspektif", "ust"] as const) : (["perspektif", "ust"] as const)).map((v) => (
                 <button
@@ -493,6 +509,19 @@ export function Studio({ products }: { products: Product[] }) {
                 </button>
               ))}
             </div>
+            )}
+            {items.length > 0 && !renderActive && mode !== "tarama" && (
+              <button
+                type="button"
+                className="btn btn-sm btn-accent shadow-lg"
+                onClick={onAiRender}
+                disabled={ai.status === "loading"}
+                title="Yerleşimi koruyarak fotoğraf gerçekliğinde görsel üretir"
+              >
+                <Sparkle width={15} height={15} />
+                {ai.status === "loading" ? "Hazırlanıyor…" : "Yapay Zekâ Fotoğrafı"}
+              </button>
+            )}
             {canShoot && !renderActive && (
               <button
                 type="button"
@@ -504,7 +533,7 @@ export function Studio({ products }: { products: Product[] }) {
                 }}
               >
                 <Camera width={15} height={15} />
-                Fotoğraf Çek
+                Işık Hesapla
               </button>
             )}
             </div>
@@ -610,6 +639,61 @@ export function Studio({ products }: { products: Product[] }) {
           {mode !== "ar" && !selected && items.length === 0 && (mode === "olcu" || photoUrl || scanUrl) && (
             <div className="pointer-events-none absolute bottom-5 left-1/2 w-max max-w-[90%] -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-center text-xs font-semibold text-cream shadow-xl">
               Başlamak için listeden bir mobilya ekleyin
+            </div>
+          )}
+
+          {ai.status !== "idle" && (
+            <div className="absolute inset-0 z-30 grid place-items-center bg-ink/70 p-4 backdrop-blur-sm">
+              <div className="w-full max-w-3xl overflow-hidden rounded-[1.75rem] bg-cream shadow-2xl">
+                <div className="relative bg-ink">
+                  {ai.status === "done" && ai.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={ai.image} alt="Yapay zekâ ile üretilen oda fotoğrafı" className="max-h-[62vh] w-full object-contain" />
+                  ) : ai.before ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={ai.before} alt="" className="max-h-[62vh] w-full object-contain opacity-60 blur-[2px]" />
+                  ) : (
+                    <div className="h-64" />
+                  )}
+                  {ai.status === "loading" && (
+                    <div className="absolute inset-0 grid place-items-center">
+                      <div className="flex items-center gap-3 rounded-2xl bg-ink/85 px-5 py-4 text-cream">
+                        <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#d4ab6c]/30 border-t-[#d4ab6c]" />
+                        <div>
+                          <p className="text-sm font-semibold">Yapay zekâ fotoğrafınızı hazırlıyor</p>
+                          <p className="text-[0.72rem] text-cream/60">Genellikle 15-40 saniye sürer.</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 p-4">
+                  {ai.status === "error" && <p className="mr-auto text-sm font-medium text-accent-deep">{ai.error}</p>}
+                  {ai.status === "done" && (
+                    <p className="mr-auto max-w-sm text-[0.7rem] leading-relaxed text-clay">
+                      Yapay zekâ ile üretilmiş temsilî görseldir; ölçüler ve yerleşim tasarımınızdan alınır, küçük farklar olabilir.
+                    </p>
+                  )}
+                  {ai.status === "done" && ai.image && (
+                    <a className="btn btn-sm btn-ghost" href={ai.image} download={`velora-${(activeRoomName ?? "odam").toLocaleLowerCase("tr").replace(/\s+/g, "-")}.png`}>
+                      <Download width={15} height={15} /> İndir
+                    </a>
+                  )}
+                  {ai.status !== "loading" && items.length > 0 && (
+                    <button type="button" className="btn btn-sm btn-accent" onClick={onQuote}>
+                      Odadakileri Satın Al <ArrowRight width={15} height={15} />
+                    </button>
+                  )}
+                  {ai.status === "error" && (
+                    <button type="button" className="btn btn-sm btn-primary" onClick={onAiRender}>
+                      Tekrar Dene
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAi({ status: "idle" })} disabled={ai.status === "loading"}>
+                    Kapat
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -727,15 +811,23 @@ export function Studio({ products }: { products: Product[] }) {
             </div>
           )}
 
+          {(mode === "foto" || (mode === "olcu" && activeRoomId)) && (
+            <div className="mt-6">
+              <MyRoom catalog={catalog} notify={notify} />
+            </div>
+          )}
           {mode === "foto" && (
-            <div className="mt-6 space-y-4">
-              <FileButton accept="image/*" onFile={onPhoto}>
-                <Upload /> {photoUrl ? "Başka Fotoğraf Yükle" : "Fotoğraf Yükle"}
-              </FileButton>
+            <div className="mt-5 space-y-4">
               {photoUrl && (
-                <>
+                <details className="group rounded-xl border border-ink/12 px-4 py-3 text-xs" open={!activeRoomId}>
+                  <summary className="cursor-pointer list-none font-semibold marker:hidden">
+                    Perspektif ince ayarı <span className="float-right transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <div className="mt-4 space-y-4">
                   <p className="rounded-xl bg-sand px-3 py-2.5 text-[0.72rem] leading-relaxed text-cocoa">
-                    Altın rengi ızgara zemininizin üzerine <strong>yatana kadar</strong> aşağıdaki üç ayarı değiştirin; ardından mobilyayı sürükleyin.
+                    {activeRoomId
+                      ? "Yapay zekâ kamerayı tahmin etti. Altın ızgara zemininize tam oturmuyorsa aşağıdaki ayarlarla düzeltin."
+                      : <>Altın rengi ızgara zemininizin üzerine <strong>yatana kadar</strong> aşağıdaki üç ayarı değiştirin; ardından mobilyayı sürükleyin.</>}
                   </p>
                   <Slider label="Kamera yüksekliği" value={photo.camHeight} min={0.5} max={2.4} step={0.01} format={m} onChange={(v) => st().setPhoto({ camHeight: v })} />
                   <Slider label="Kamera eğimi" value={photo.pitch} min={-45} max={15} step={0.5} format={(v) => `${v.toFixed(1).replace(".", ",")}°`} onChange={(v) => st().setPhoto({ pitch: v })} />
@@ -744,9 +836,9 @@ export function Studio({ products }: { products: Product[] }) {
                     Zemin ızgarasını göster
                     <input type="checkbox" className="h-4 w-4 accent-[#9a6c38]" checked={photo.grid} onChange={(e) => st().setPhoto({ grid: e.target.checked })} />
                   </label>
-                </>
+                  </div>
+                </details>
               )}
-              <p className="text-[0.7rem] leading-relaxed text-clay">Fotoğrafınız yalnızca cihazınızda kalır; sunucuya yüklenmez.</p>
             </div>
           )}
 
@@ -877,7 +969,7 @@ export function Studio({ products }: { products: Product[] }) {
           </Section>
         )}
 
-        <Section step={mode === "ar" ? "02" : "03"} title="Kaydet ve Teklif Al">
+        <Section step={mode === "ar" ? "02" : "03"} title="Kaydet ve Satın Al">
           <div className="space-y-2.5">
             {mode !== "ar" && (
               <div className="grid grid-cols-2 gap-2.5">
@@ -899,7 +991,7 @@ export function Studio({ products }: { products: Product[] }) {
               </div>
             )}
             <button type="button" className="btn btn-accent w-full" onClick={onQuote} disabled={busy !== null}>
-              {busy === "quote" ? "Hazırlanıyor…" : items.length ? "Bu Seçki İçin Teklif İste" : "Teklif İste"}
+              {busy === "quote" ? "Hazırlanıyor…" : items.length ? "Odadakileri Satın Al" : "Sepetim İste"}
               <ArrowRight />
             </button>
             {selectedProduct && mode !== "ar" && (

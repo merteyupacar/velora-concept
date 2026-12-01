@@ -7,7 +7,7 @@ import { PathTracer } from "./PathTrace";
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { constrain, useStudio, type FloorKind, type PlacedItem, type StudioProduct } from "./store";
+import { boundMode, constrain, useStudio, type FloorKind, type PlacedItem, type StudioProduct } from "./store";
 import { floorMeters } from "./textures";
 
 let canvasEl: HTMLCanvasElement | null = null;
@@ -99,6 +99,8 @@ function CameraRig() {
   const view = useStudio((s) => s.view);
   const nonce = useStudio((s) => s.viewNonce);
   const photo = useStudio((s) => s.photo);
+  const ownRoom = useStudio((s) => s.activeRoomId !== null);
+  const roomDepth = useStudio((s) => s.room.depth);
 
   useEffect(() => {
     get().camera.layers.enable(OVERLAY_LAYER);
@@ -134,12 +136,13 @@ function CameraRig() {
   useEffect(() => {
     if (mode !== "foto") return;
     const camera = get().camera as THREE.PerspectiveCamera;
-    camera.position.set(0, photo.camHeight, 0);
+    // "Odam": fotoğraf, odanın ön duvarının önünden çekilmiş kabul edilir (3D oda ile aynı koordinatlar)
+    camera.position.set(0, photo.camHeight, ownRoom ? roomDepth / 2 - 0.05 : 0);
     camera.rotation.order = "YXZ";
     camera.rotation.set(THREE.MathUtils.degToRad(photo.pitch), 0, 0);
     camera.fov = photo.fov;
     camera.updateProjectionMatrix();
-  }, [mode, photo.camHeight, photo.pitch, photo.fov, get]);
+  }, [mode, photo.camHeight, photo.pitch, photo.fov, get, ownRoom, roomDepth]);
 
   return null;
 }
@@ -472,6 +475,9 @@ function ScanStage() {
 
 function PhotoFloor() {
   const grid = useStudio((s) => s.photo.grid);
+  const ownRoom = useStudio((s) => s.activeRoomId !== null);
+  const rw = useStudio((s) => s.room.width);
+  const rd = useStudio((s) => s.room.depth);
   // 50 cm'lik kareler: zemini fotoğrafa hizalamak için kılavuz
   const tex = useMemo(() => {
     const c = document.createElement("canvas");
@@ -496,9 +502,16 @@ function PhotoFloor() {
         <shadowMaterial transparent opacity={0.36} />
       </mesh>
       {grid && (
-        <mesh rotation-x={-Math.PI / 2} position={[0, 0.003, -7.5]} layers={OVERLAY_LAYER}>
-          <planeGeometry args={[16, 16]} />
-          <meshBasicMaterial map={tex} transparent opacity={0.75} depthWrite={false} toneMapped={false} />
+        <mesh rotation-x={-Math.PI / 2} position={ownRoom ? [0, 0.003, 0] : [0, 0.003, -7.5]} layers={OVERLAY_LAYER}>
+          <planeGeometry args={ownRoom ? [rw, rd] : [16, 16]} />
+          <meshBasicMaterial
+            map={tex}
+            map-repeat={ownRoom ? [rw / 0.5, rd / 0.5] : [32, 32]}
+            transparent
+            opacity={0.75}
+            depthWrite={false}
+            toneMapped={false}
+          />
         </mesh>
       )}
     </>
@@ -545,7 +558,7 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
     e.stopPropagation();
     if (!e.ray.intersectPlane(floorPlane, hit)) return;
     const st = useStudio.getState();
-    const [x, z] = constrain(st.mode, st.room, product, hit.x + drag.current.dx, hit.z + drag.current.dz, item.rot);
+    const [x, z] = constrain(boundMode(st), st.room, product, hit.x + drag.current.dx, hit.z + drag.current.dz, item.rot);
     st.moveItem(item.id, x, z);
   };
   const onUp = (e: ThreeEvent<PointerEvent>) => {
@@ -608,6 +621,7 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
   const items = useStudio((s) => s.items);
   const dragging = useStudio((s) => s.dragging);
   const renderActive = useStudio((s) => s.renderActive);
+  const ownRoom = useStudio((s) => s.activeRoomId !== null);
   // temas gölgesi yalnızca yerleşim değişince yeniden hesaplanır (her karede değil)
   const shadowKey = items.map((i) => `${i.slug}:${i.x.toFixed(3)}:${i.z.toFixed(3)}:${i.rot.toFixed(3)}`).join("|");
   const isPhoto = mode === "foto";
@@ -644,7 +658,7 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
           key={dragging ? "surukleniyor" : shadowKey}
           frames={dragging ? Infinity : 240}
           userData={{ ptHide: true }}
-          position={[0, 0.004, isPhoto ? -4 : 0]}
+          position={[0, 0.004, isPhoto && !ownRoom ? -4 : 0]}
           scale={isPhoto ? 16 : 12}
           resolution={1024}
           far={0.7}

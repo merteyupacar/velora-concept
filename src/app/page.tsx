@@ -299,7 +299,7 @@ export default async function Home() {
             Odanız hazır. Mobilyanız <em>bir dokunuş</em> uzakta.
           </h2>
           <p className="relative mx-auto mt-5 max-w-xl text-cream/70">
-            Tasarımınızı oluşturun, kaydedin ve aynı seçki için teklifinizi isteyin.
+            Odanızın fotoğrafını yükleyin, mobilyalarımızı yerleştirin ve beğendiğiniz seçkiyi satın alın.
           </p>
           <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/evinde-dene" className="btn btn-accent">
@@ -307,7 +307,7 @@ export default async function Home() {
               <ArrowRight />
             </Link>
             <Link href="/teklif" className="btn btn-light">
-              Teklif İste
+              Sepetim
             </Link>
           </div>
         </Reveal>

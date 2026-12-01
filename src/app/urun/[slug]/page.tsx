@@ -171,7 +171,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
               </Link>
             ) : (
               <a href="#teklif" className="btn btn-sm pp-btn">
-                Teklif İste
+                Satın Al
               </a>
             )}
           </div>
@@ -202,7 +202,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
             </a>
           )}
           <a href="#teklif" className="btn pp-btn-ghost">
-            Teklif İste
+            Satın Al
           </a>
         </div>
 
@@ -361,8 +361,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
               </h2>
               <p className="mt-5 max-w-lg leading-relaxed text-cream/60">
                 {canTry
-                  ? "Karar vermeden önce odanıza yerleştirin; sığıyor mu, yakışıyor mu, kendi gözünüzle görün. Sonra aynı seçki için teklifinizi isteyin."
-                  : "Bu parçanın 3D modeli hazırlanıyor; yakında kendi odanızda deneyebileceksiniz. Şimdiden teklif listenize ekleyebilir, fiyat ve teslim bilgisi isteyebilirsiniz."}
+                  ? "Karar vermeden önce odanıza yerleştirin; sığıyor mu, yakışıyor mu, kendi gözünüzle görün. Beğendiyseniz hemen satın alın."
+                  : "Bu parçanın 3D modeli hazırlanıyor; yakında kendi odanızda deneyebileceksiniz. Şimdiden sepetinize ekleyebilirsiniz."}
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 {canTry ? (
@@ -372,13 +372,13 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
                   </Link>
                 ) : null}
                 <Link href="/teklif" className={canTry ? "btn btn-light" : "btn btn-accent"}>
-                  Teklif İste
+                  Satın Al
                 </Link>
               </div>
               <div className="mt-4 [&_.btn]:border-cream/30 [&_.btn]:text-cream [&_.btn:hover]:bg-cream [&_.btn:hover]:text-ink">
                 <AddToSelection slug={product.slug} />
               </div>
-              <p className="mt-5 text-xs text-cream/40">Fiyat ve teslim bilgisi için teklif isteyin; size dönüş yapalım.</p>
+              <p className="mt-5 text-xs text-cream/40">Siparişinizin ardından fiyat, ödeme ve teslimat için sizi arıyoruz.</p>
             </Reveal>
             {canTry ? (
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-cream/12">

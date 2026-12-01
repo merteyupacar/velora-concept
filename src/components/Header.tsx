@@ -61,7 +61,7 @@ export function Header() {
 
         <div className="flex items-center gap-2">
           <Link href="/teklif" className="btn btn-sm btn-ghost" onClick={() => setOpen(false)}>
-            Teklif Listesi
+            Sepetim
             <span
               className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.68rem] font-bold ${
                 shown > 0 ? "bg-accent text-white" : "bg-ink/10 text-ink"

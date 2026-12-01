@@ -67,9 +67,9 @@ export function InquiryClient({ products }: { products: Product[] }) {
         <span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-white">
           <Check width={28} height={28} />
         </span>
-        <h1 className="display mt-8 text-6xl">Talebiniz bize ulaştı.</h1>
+        <h1 className="display mt-8 text-6xl">Siparişiniz bize ulaştı.</h1>
         <p className="mt-4 leading-relaxed text-cocoa/80">
-          Seçtiğiniz parçalar için hazırladığımız teklifle size en kısa sürede dönüş yapacağız.
+          Siparişinizi aldık. Fiyat, ödeme ve teslimat bilgisi için en kısa sürede sizi arayacağız.
         </p>
         <Link href="/koleksiyon" className="btn btn-primary mt-9">
           Koleksiyona Dön
@@ -80,9 +80,9 @@ export function InquiryClient({ products }: { products: Product[] }) {
 
   return (
     <div className="mx-auto max-w-[1400px] px-5 pb-24 pt-12 md:px-10 md:pb-32 md:pt-20">
-      <p className="eyebrow rise">Teklif Listesi</p>
+      <p className="eyebrow rise">Sepetim</p>
       <h1 className="display rise mt-4 text-6xl md:text-8xl" style={{ ["--rise-delay" as string]: "80ms" }}>
-        Seçkiniz, <em className="text-accent">teklifiniz.</em>
+        Seçkiniz, <em>eviniz.</em>
       </h1>
 
       <div className="mt-14 grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
@@ -200,11 +200,11 @@ export function InquiryClient({ products }: { products: Product[] }) {
           )}
 
           <button type="submit" className="btn btn-accent mt-7 w-full" disabled={status === "sending"}>
-            {status === "sending" ? "Gönderiliyor…" : "Teklif İste"}
+            {status === "sending" ? "Gönderiliyor…" : "Siparişi Gönder"}
             <ArrowRight />
           </button>
           <p className="mt-4 text-center text-[0.7rem] leading-relaxed text-clay">
-            Bilgileriniz yalnızca teklifinizle ilgili size ulaşmak için kullanılır.
+            Siparişinizin ardından fiyat, ödeme ve teslimat için sizi arıyoruz. Bilgileriniz yalnızca siparişinizle ilgili size ulaşmak için kullanılır.
           </p>
         </form>
       </div>
