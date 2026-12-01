@@ -117,6 +117,22 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
     await img.decode();
     const aspect = img.naturalWidth / img.naturalHeight;
 
+    // Oda açılır açılmaz mevcut eşyalar yapay zekâyla silinir (ölçümle aynı anda çalışır).
+    const bosOda: Promise<Blob | null> = (async () => {
+      try {
+        const r = await fetch("/api/oda-temizle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: await toJpegDataUrl(photo, 1536, 0.88), tur: "esya" }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.image) return null;
+        return await fitToSize(j.image, img.naturalWidth, img.naturalHeight);
+      } catch {
+        return null;
+      }
+    })();
+
     let analysis: RoomAnalysis | null = null;
     try {
       const small = await toJpegDataUrl(file, 1024, 0.82);
@@ -148,10 +164,12 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
           floor: analysis.floor,
         }
       : { ...s.room };
+    const bos = await bosOda;
     const saved: SavedRoom = {
       id: uid(),
       name: roomName,
-      photo,
+      photo: bos ?? photo,
+      originalPhoto: bos ? photo : undefined,
       photoAspect: aspect,
       analysis,
       room: roomParams,
@@ -166,7 +184,8 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
     setStep({ kind: "idle" });
     openRoom(saved);
     refresh();
-    if (analysis) notify(`“${roomName}” hazır: ${analysis.summary}`);
+    if (bos) notify(`“${roomName}” hazır: eşyalarınız silindi, oda boş. Mobilyalarımızı yerleştirebilirsiniz.`);
+    else if (analysis) notify(`“${roomName}” hazır: ${analysis.summary}`);
   }
 
   /** Etkin odanın fotoğrafını değiştirir; kamera ayarları ve yerleşim korunur. */
@@ -307,7 +326,7 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
           <img src={step.preview} alt="" className="h-14 w-14 rounded-xl object-cover" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{step.name}</p>
-            <p className="text-[0.7rem] text-cream/60">Yapay zekâ odanızı inceliyor…</p>
+            <p className="text-[0.7rem] text-cream/60">Yapay zekâ odanızı ölçüyor ve eşyaları siliyor… (10-20 sn)</p>
           </div>
           <span className="h-6 w-6 shrink-0 animate-spin rounded-full border-2 border-[#d4ab6c]/30 border-t-[#d4ab6c]" />
         </div>
@@ -341,7 +360,7 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
             <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold">
               <Sparkle width={13} height={13} className="text-accent" /> Yapay zekâ ile odanızı boşaltın
             </p>
-            <p className="mt-0.5 text-[0.64rem] leading-relaxed text-clay">Mevcut eşyaları fotoğraftan silin, yerine mobilyalarımızı koyun.</p>
+            <p className="mt-0.5 text-[0.64rem] leading-relaxed text-clay">Odanız açılırken eşyalar kendiliğinden silinir. Sonucu beğenmezseniz tekrar deneyin ya da özgün fotoğrafa dönün.</p>
             {temizlik ? (
               <div className="mt-2 flex items-center gap-2 rounded-lg bg-ink px-3 py-2.5 text-[0.7rem] text-cream">
                 <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#d4ab6c]/30 border-t-[#d4ab6c]" />
