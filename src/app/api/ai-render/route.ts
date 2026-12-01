@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const origin = new URL(req.url).origin;
   const refs = (
     await Promise.all(
-      products.slice(0, 4).map(async (p) => {
+      products.slice(0, 6).map(async (p) => {
         try {
           const r = await fetch(new URL(p.image_url, origin));
           if (!r.ok) return null;
@@ -43,7 +43,10 @@ export async function POST(req: Request) {
         "The furniture must look like it was really photographed in this room with the same camera: match the room's lighting direction, " +
         "colour temperature, exposure, perspective, lens distortion, noise and focus; add correct contact shadows, soft shadows and floor reflections. " +
         "Do NOT change the room itself (walls, windows, floor, existing objects, camera angle, framing, image proportions); do not crop or extend the scene. " +
-        "Remove any caption or watermark text from the image. "
+        "Floor-standing furniture must stand firmly on the floor: if a placeholder seems to float or its shadow is detached, ground the piece where it stands " +
+        "(extend it down to the floor line at the same horizontal position) and replace the fake shadow with a natural contact shadow. " +
+        "Wall-mounted pieces (mirrors, paintings, shelves) must sit flat on the wall behind them. " +
+        "Remove any caption, size label or watermark text from the image. "
       : "The FIRST image is a 3D render of a room designed with our furniture. " +
         "Turn it into a high-end interior photograph (architectural/editorial photo, natural daylight from the window, realistic materials, " +
         "soft global illumination, subtle depth of field). Keep the exact same camera angle, framing, room size, wall colour, floor and window.";
