@@ -23,6 +23,8 @@ export type SavedRoom = {
   id: string;
   name: string;
   photo: Blob;
+  /** Yapay zekâ ile boşaltılmadan önceki fotoğraf (geri almak için) */
+  originalPhoto?: Blob;
   photoAspect: number;
   analysis: RoomAnalysis | null;
   room: Room;
@@ -87,4 +89,21 @@ export async function toJpegDataUrl(src: Blob | string, max = 1536, quality = 0.
   } finally {
     if (typeof src !== "string") URL.revokeObjectURL(url);
   }
+}
+
+/** Yapay zekâdan dönen görseli özgün fotoğrafın piksel ölçüsüne oturtur; perspektif ayarları bozulmasın. */
+export async function fitToSize(dataUrl: string, width: number, height: number, quality = 0.88): Promise<Blob> {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext("2d")!;
+  // en-boy oranı az farklıysa ortadan kırparak doldur
+  const k = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+  const w = img.naturalWidth * k;
+  const h = img.naturalHeight * k;
+  ctx.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/jpeg", quality));
 }

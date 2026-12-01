@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { deleteRoom, listRooms, saveRoom, toJpegDataUrl, type RoomAnalysis, type SavedRoom } from "@/lib/rooms";
-import { Camera, Check, Trash, Upload } from "@/components/icons";
+import { deleteRoom, fitToSize, listRooms, saveRoom, toJpegDataUrl, type RoomAnalysis, type SavedRoom } from "@/lib/rooms";
+import { Camera, Check, Sparkle, Trash, Upload } from "@/components/icons";
 import { useStudio, type Room, type StudioProduct } from "./store";
 
 const uid = () =>
@@ -26,6 +26,7 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [name, setName] = useState("Oturma odam");
+  const [temizlik, setTemizlik] = useState<null | "resim" | "esya">(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const current = useRef<SavedRoom | null>(null);
@@ -168,6 +169,60 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
     if (analysis) notify(`“${roomName}” hazır: ${analysis.summary}`);
   }
 
+  /** Etkin odanın fotoğrafını değiştirir; kamera ayarları ve yerleşim korunur. */
+  async function fotografiDegistir(photo: Blob, originalPhoto: Blob | undefined) {
+    const c = current.current;
+    if (!c) return;
+    const next: SavedRoom = { ...c, photo, originalPhoto, updatedAt: Date.now() };
+    current.current = next;
+    await saveRoom(next).catch(() => {});
+    const s = st();
+    const cam = { fov: s.photo.fov, camHeight: s.photo.camHeight, pitch: s.photo.pitch };
+    s.loadPhoto(URL.createObjectURL(photo), next.photoAspect);
+    s.setPhoto(cam);
+    refresh();
+  }
+
+  async function odayiBosalt(tur: "resim" | "esya") {
+    const c = current.current;
+    if (!c || temizlik) return;
+    setTemizlik(tur);
+    try {
+      const kaynak = await toJpegDataUrl(c.photo, 1536, 0.88);
+      const r = await fetch("/api/oda-temizle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: kaynak, tur }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.image) {
+        notify(j.code === "ai_unavailable" ? "Yapay zekâ düzenleme şu an kapalı." : (j.error ?? "Fotoğraf düzenlenemedi, lütfen tekrar deneyin."));
+        return;
+      }
+      const ref = new Image();
+      const refUrl = URL.createObjectURL(c.photo);
+      ref.src = refUrl;
+      await ref.decode();
+      URL.revokeObjectURL(refUrl);
+      const yeni = await fitToSize(j.image, ref.naturalWidth, ref.naturalHeight);
+      await fotografiDegistir(yeni, c.originalPhoto ?? c.photo);
+      notify(tur === "resim" ? "Duvardaki resimler kaldırıldı." : "Odanız boşaltıldı; mobilyalarımızı yerleştirebilirsiniz.");
+    } catch {
+      notify("Fotoğraf düzenlenemedi, lütfen tekrar deneyin.");
+    } finally {
+      setTemizlik(null);
+    }
+  }
+
+  async function orijinaleDon() {
+    const c = current.current;
+    if (!c?.originalPhoto) return;
+    await fotografiDegistir(c.originalPhoto, undefined);
+    notify("Özgün fotoğrafınıza dönüldü.");
+  }
+
+  const aktif = rooms.find((r) => r.id === activeRoomId);
+
   async function removeRoom(id: string) {
     await deleteRoom(id).catch(() => {});
     if (activeRoomId === id) {
@@ -281,6 +336,32 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
                 {label}
               </button>
             ))}
+          </div>
+          <div className="mt-3 rounded-xl border border-ink/10 bg-cream p-2.5">
+            <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold">
+              <Sparkle width={13} height={13} className="text-accent" /> Yapay zekâ ile odanızı boşaltın
+            </p>
+            <p className="mt-0.5 text-[0.64rem] leading-relaxed text-clay">Mevcut eşyaları fotoğraftan silin, yerine mobilyalarımızı koyun.</p>
+            {temizlik ? (
+              <div className="mt-2 flex items-center gap-2 rounded-lg bg-ink px-3 py-2.5 text-[0.7rem] text-cream">
+                <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#d4ab6c]/30 border-t-[#d4ab6c]" />
+                {temizlik === "resim" ? "Duvardaki resimler siliniyor…" : "Odanız boşaltılıyor…"} (10-20 sn)
+              </div>
+            ) : (
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <button type="button" onClick={() => odayiBosalt("resim")} className="rounded-lg border border-ink/15 bg-white px-2 py-2 text-[0.68rem] font-semibold transition-colors hover:border-accent hover:text-accent">
+                  Duvar resimlerini sil
+                </button>
+                <button type="button" onClick={() => odayiBosalt("esya")} className="rounded-lg border border-ink/15 bg-white px-2 py-2 text-[0.68rem] font-semibold transition-colors hover:border-accent hover:text-accent">
+                  Tüm eşyaları sil
+                </button>
+              </div>
+            )}
+            {aktif?.originalPhoto && !temizlik && (
+              <button type="button" onClick={orijinaleDon} className="mt-1.5 w-full text-center text-[0.66rem] font-semibold text-clay underline underline-offset-2 hover:text-accent">
+                Özgün fotoğrafa dön
+              </button>
+            )}
           </div>
           <p className="mt-2 text-[0.66rem] leading-relaxed text-clay">
             İki görünüm aynı odadır: fotoğrafta yerleştirdiğiniz mobilya 3D odanızda da aynı yerde durur. Ölçüler yapay zekâ tahminidir; gerekirse
