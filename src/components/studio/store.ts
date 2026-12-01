@@ -83,6 +83,8 @@ type StudioState = {
   arSlug: string | null;
   renderActive: boolean;
   renderSamples: number;
+  /** Sahne durunca ışın izlemeye otomatik geçilsin mi. */
+  realistic: boolean;
 
   setMode: (mode: RoomMode, catalog: Map<string, StudioProduct>) => void;
   setRoom: (patch: Partial<Room>, catalog: Map<string, StudioProduct>) => void;
@@ -95,6 +97,7 @@ type StudioState = {
   setArSlug: (slug: string | null) => void;
   setRenderActive: (v: boolean) => void;
   setRenderSamples: (n: number) => void;
+  setRealistic: (v: boolean) => void;
 
   addItem: (p: StudioProduct, catalog: Map<string, StudioProduct>) => string;
   moveItem: (id: string, x: number, z: number) => void;
@@ -132,6 +135,7 @@ export const useStudio = create<StudioState>()(
       arSlug: null,
       renderActive: false,
       renderSamples: 0,
+      realistic: true,
 
       setMode: (mode, catalog) =>
         set((s) => {
@@ -212,8 +216,9 @@ export const useStudio = create<StudioState>()(
       setScanSize: (scanSize) => set({ scanSize }),
       setScanError: (scanError) => set({ scanError }),
       setArSlug: (arSlug) => set({ arSlug }),
-      setRenderActive: (renderActive) => set({ renderActive, renderSamples: 0, selectedId: null }),
+      setRenderActive: (renderActive) => set({ renderActive, renderSamples: 0 }),
       setRenderSamples: (renderSamples) => set({ renderSamples }),
+      setRealistic: (realistic) => set({ realistic }),
 
       addItem: (p, catalog) => {
         const s = get();
@@ -323,6 +328,7 @@ export const useStudio = create<StudioState>()(
         // fotoğraf ve tarama dosyaları cihazda kalır; yenilemede ölçülü odaya dönülür
         mode: s.mode === "ar" ? "ar" : "olcu",
         room: s.room,
+        realistic: s.realistic,
         items: s.mode === "foto" ? [] : s.items,
       }),
     },

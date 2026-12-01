@@ -45,7 +45,7 @@ function createTracer(gl: THREE.WebGLRenderer) {
 
   // kapalı odada ışık yalnızca pencere ve tavandan girer; pozlamayı biraz açarız
   const exposure = gl.toneMappingExposure;
-  gl.toneMappingExposure = 1.45;
+  gl.toneMappingExposure = 2.1;
 
   return {
     pt,

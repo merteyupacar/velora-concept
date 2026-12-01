@@ -59,17 +59,19 @@ export async function captureStage(): Promise<Blob | null> {
 /** Etiket ve seçim çerçevesi bu katmanda çizilir; temas gölgesi kamerası onları görmez. */
 const OVERLAY_LAYER = 1;
 
+/** Gökyüzü ışık haritasındaki güneşin yönü (eşdikdörtgen haritada u≈0,60, yükseklik ≈49°). */
+const SUN_DIR = new THREE.Vector3(0.53, 0.755, 0.387).normalize();
+
 function Lights() {
   const mode = useStudio((s) => s.mode);
-  const w = useStudio((s) => s.room.width);
-  // ölçülü odada güneş sağ duvardaki pencereden gelir; diğer modlarda yandan-üstten
-  const sun: [number, number, number] = mode === "olcu" ? [w / 2 + 2.6, 3.4, 1.4] : [-3.2, 6, 2.4];
+  // ölçülü odada güneş, gökyüzündeki güneşle aynı yönden, sağ duvardaki pencereden girer
+  const sun: [number, number, number] = mode === "olcu" ? (SUN_DIR.clone().multiplyScalar(9).toArray() as [number, number, number]) : [-3.2, 6, 2.4];
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#c9b9a4", mode === "olcu" ? 0.3 : 0.14]} />
+      <hemisphereLight args={["#fff4e6", "#c9b39a", mode === "olcu" ? 0.38 : 0.14]} />
       <directionalLight
         position={sun}
-        intensity={mode === "olcu" ? 3.4 : 2.4}
+        intensity={mode === "olcu" ? 3.6 : 2.4}
         color="#fff1df"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -82,9 +84,9 @@ function Lights() {
         shadow-camera-top={9}
         shadow-camera-bottom={-9}
       />
-      {/* gerçek bir iç mekândan alınmış ışık haritası: yansımalar ve yumuşak dolgu ışığı */}
+      {/* güneşli bir bahçeden alınmış gerçek gökyüzü ışığı: yansımalar ve yumuşak dolgu ışığı */}
       <Suspense fallback={null}>
-        <Environment files="/hdri/apartment_1k.hdr" environmentIntensity={mode === "olcu" ? 0.8 : 0.45} />
+        <Environment files="/hdri/sunny_garden_1k.hdr" environmentIntensity={mode === "olcu" ? 0.5 : 0.5} />
       </Suspense>
     </>
   );
@@ -227,10 +229,10 @@ function Floor({ kind, w, d }: { kind: FloorKind; w: number; d: number }) {
   );
 }
 
-const SILL = 0.9;
+const SILL = 0.42;
 function windowSize(len: number, h: number): [number, number] | null {
-  const ww = Math.min(1.7, len - 0.9);
-  const wh = Math.min(1.4, h - 1.2);
+  const ww = Math.min(2.6, len - 0.8);
+  const wh = Math.min(2.0, h - SILL - 0.3);
   return ww < 0.6 || wh < 0.5 ? null : [ww, wh];
 }
 
@@ -249,32 +251,79 @@ function wallPanels(hasWindow: boolean, len: number, h: number): [number, number
   ];
 }
 
-/** Sağ duvardaki pencere: gün ışığının kaynağı. Duvar gibi yalnızca içeriden görünür. */
+/** Tül perde: dalgalı, yarı saydam bir kumaş paneli. */
+function Sheer({ width, height, x }: { width: number; height: number; x: number }) {
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(width, height, 64, 1);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i) / width + 0.5;
+      pos.setZ(i, 0.035 * Math.sin(u * Math.PI * 9) + 0.012 * Math.sin(u * Math.PI * 23));
+    }
+    g.computeVertexNormals();
+    return g;
+  }, [width, height]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo} position={[x, height / 2 + 0.02, 0.16]} castShadow={false} receiveShadow>
+      <meshStandardMaterial color="#fbf8f2" roughness={0.9} transparent opacity={0.58} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/** Sağ duvardaki büyük pencere: derin pervaz, çerçeve, dışarıda bahçe manzarası ve tül perdeler. */
 function WindowOnWall({ len, h }: { len: number; h: number }) {
+  const view = useTexture("/textures/window_view.jpg");
   const win = windowSize(len, h);
   if (!win) return null;
   const [ww, wh] = win;
   const cy = SILL + wh / 2;
-  const f = 0.055;
+  const f = 0.05; // kasa
+  const reveal = 0.18; // duvar kalınlığı
+  const frame = "#f4f2ee";
   const bars: [number, number, number, number][] = [
-    [0, cy + wh / 2 + f / 2, ww + 2 * f, f],
-    [0, cy - wh / 2 - f / 2, ww + 2 * f, f],
-    [-ww / 2 - f / 2, cy, f, wh],
-    [ww / 2 + f / 2, cy, f, wh],
-    [0, cy, f * 0.7, wh],
+    [0, cy + wh / 2 - f / 2, ww, f],
+    [0, cy - wh / 2 + f / 2, ww, f],
+    [-ww / 2 + f / 2, cy, f, wh],
+    [ww / 2 - f / 2, cy, f, wh],
+    [0, cy, f * 0.8, wh],
   ];
+  const viewW = 14;
+  const viewH = viewW * (956 / 1800);
   return (
     <group>
-      <mesh position={[0, cy, -0.02]} userData={{ ptHide: true }}>
-        <planeGeometry args={[ww, wh]} />
-        <meshBasicMaterial color="#f3f8fb" toneMapped={false} />
+      {/* pervaz: pencere boşluğunun iç yüzleri */}
+      <mesh position={[0, SILL, -reveal / 2]} rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[ww, reveal]} />
+        <meshStandardMaterial color="#efece6" roughness={0.6} side={THREE.DoubleSide} />
       </mesh>
-      {bars.map(([x, y, bw, bh], i) => (
-        <mesh key={i} position={[x, y, 0.009]}>
-          <planeGeometry args={[bw, bh]} />
-          <meshStandardMaterial color="#fbfaf7" roughness={0.5} />
+      <mesh position={[0, SILL + wh, -reveal / 2]} rotation-x={Math.PI / 2}>
+        <planeGeometry args={[ww, reveal]} />
+        <meshStandardMaterial color="#efece6" roughness={0.9} side={THREE.DoubleSide} />
+      </mesh>
+      {[-1, 1].map((sgn) => (
+        <mesh key={sgn} position={[(sgn * ww) / 2, cy, -reveal / 2]} rotation-y={(-sgn * Math.PI) / 2}>
+          <planeGeometry args={[reveal, wh]} />
+          <meshStandardMaterial color="#efece6" roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
       ))}
+      {/* doğrama */}
+      <group position={[0, 0, -reveal + 0.03]}>
+        {bars.map(([x, y, bw, bh], i) => (
+          <mesh key={i} position={[x, y, 0]} castShadow>
+            <boxGeometry args={[bw, bh, 0.06]} />
+            <meshStandardMaterial color={frame} roughness={0.45} />
+          </mesh>
+        ))}
+      </group>
+      {/* dışarıdaki manzara (kendi ışığıyla parlayan bir pano) */}
+      <mesh position={[0, cy + 0.6, -5.5]} userData={{ ptView: true }}>
+        <planeGeometry args={[viewW, viewH]} />
+        <meshStandardMaterial color="#000000" emissive="#ffffff" emissiveMap={view} emissiveIntensity={1.05} toneMapped={false} />
+      </mesh>
+      {/* tül perdeler */}
+      <Sheer width={0.85} height={h - 0.06} x={-ww / 2 - 0.2} />
+      <Sheer width={0.85} height={h - 0.06} x={ww / 2 + 0.2} />
     </group>
   );
 }
@@ -331,11 +380,15 @@ function ParamRoom() {
             <planeGeometry args={[wl.len, 0.09]} />
             <meshStandardMaterial color="#f8f5ef" roughness={0.6} />
           </mesh>
-          {wl.key === "sag" && <WindowOnWall len={wl.len} h={h} />}
+          {wl.key === "sag" && (
+            <Suspense fallback={null}>
+              <WindowOnWall len={wl.len} h={h} />
+            </Suspense>
+          )}
         </group>
       ))}
       {/* tavan: yalnızca içeriden görünür */}
-      <mesh rotation-x={Math.PI / 2} position={[0, h, 0]} castShadow>
+      <mesh rotation-x={Math.PI / 2} position={[0, h, 0]} castShadow userData={{ ptWall: true }}>
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial color="#f7f5f0" roughness={0.95} shadowSide={THREE.DoubleSide} />
       </mesh>
@@ -480,7 +533,6 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     const st = useStudio.getState();
-    if (st.renderActive) return; // fotoğraf kalitesinde işlenirken yerleşim kilitli
     e.stopPropagation();
     st.select(item.id);
     if (!e.ray.intersectPlane(floorPlane, hit)) return;
