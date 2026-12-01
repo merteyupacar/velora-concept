@@ -49,7 +49,9 @@ export async function POST(req: Request) {
         "soft global illumination, subtle depth of field). Keep the exact same camera angle, framing, room size, wall colour, floor and window.";
 
   try {
-    const result = await generateText({
+    // Model ara sıra görsel yerine yalnızca metin döndürür; bir kez daha denenir.
+    const uret = () =>
+      generateText({
       model: "google/gemini-3.1-flash-image",
       messages: [
         {
@@ -73,6 +75,11 @@ export async function POST(req: Request) {
         },
       ],
     });
+    let result = await uret();
+    if (!result.files.some((f) => f.mediaType.startsWith("image/"))) {
+      console.warn("ai-render: görsel dönmedi, yeniden deneniyor:", result.text.slice(0, 300));
+      result = await uret();
+    }
     const file = result.files.find((f) => f.mediaType.startsWith("image/"));
     if (!file) return Response.json({ error: "Görsel üretilemedi, lütfen tekrar deneyin." }, { status: 502 });
     const b64 = file.base64.startsWith("data:") ? file.base64 : `data:${file.mediaType};base64,${file.base64}`;
