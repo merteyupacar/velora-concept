@@ -90,13 +90,13 @@ export function InquiryClient({ products }: { products: Product[] }) {
         <div>
           {rows.length === 0 ? (
             <div className="rounded-[1.75rem] border border-dashed border-ink/25 p-10 text-center">
-              <p className="display text-3xl">Listeniz şimdilik boş.</p>
+              <p className="display text-3xl">Sepetiniz şimdilik boş.</p>
               <p className="mt-2 text-sm text-clay">
-                Parça ekleyebilir ya da yalnızca iletişim bilgilerinizi bırakabilirsiniz.
+                Koleksiyondan ürün ekleyin ya da odanızın fotoğrafını yükleyip mobilyaları yerleştirin.
               </p>
               <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link href="/koleksiyon" className="btn btn-sm btn-primary">Koleksiyona Göz At</Link>
-                <Link href="/evinde-dene" className="btn btn-sm btn-ghost"><Cube /> Evinde Dene</Link>
+                <Link href="/evinde-dene?mod=oda" className="btn btn-sm btn-ghost"><Cube /> Odamda Dene</Link>
               </div>
             </div>
           ) : (
@@ -133,7 +133,7 @@ export function InquiryClient({ products }: { products: Product[] }) {
           {designId && rows.length > 0 && (
             <p className="mt-5 flex items-center gap-2 rounded-2xl bg-sand px-4 py-3 text-sm text-cocoa">
               <Cube width={16} height={16} />
-              Oda tasarımınız bu talebe eklenecek.
+              Oda tasarımınız siparişinize eklenecek.
               <Link href={`/evinde-dene?tasarim=${designId}`} className="font-semibold underline underline-offset-4 hover:text-accent">
                 Tasarımı aç
               </Link>
@@ -142,7 +142,7 @@ export function InquiryClient({ products }: { products: Product[] }) {
 
           {hydrated && suggestions.length > 0 && (
             <div className="mt-10">
-              <p className="eyebrow">Listeye ekleyin</p>
+              <p className="eyebrow">Sepete ekleyin</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {suggestions.map((p) => (
                   <button key={p.slug} type="button" onClick={() => add(p.slug)} className="flex items-center gap-2 rounded-full border border-ink/15 py-1.5 pl-1.5 pr-4 text-sm font-medium transition-colors hover:border-ink hover:bg-ink hover:text-cream">
@@ -161,7 +161,7 @@ export function InquiryClient({ products }: { products: Product[] }) {
         {/* Form */}
         <form onSubmit={onSubmit} className="rounded-[2rem] bg-sand/70 p-7 md:p-10 lg:sticky lg:top-28 lg:self-start">
           <h2 className="display text-4xl">İletişim bilgileriniz</h2>
-          <p className="mt-2 text-sm text-clay">Fiyat ve teslim bilgisiyle size dönüş yapalım.</p>
+          <p className="mt-2 text-sm text-clay">Siparişiniz için size ulaşabilmemiz yeterli.</p>
 
           <div className="mt-7 grid gap-4 sm:grid-cols-2">
             <label className="block sm:col-span-2">

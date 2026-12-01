@@ -31,11 +31,11 @@ export type Story = {
 
 export const stories: Record<string, Story> = {
   "mokka-kahve-kosesi": {
-    bg: "#16110e",
-    fg: "#f6ede1",
-    muted: "#a8998a",
-    accent: "#dcb877",
-    surface: "#211a15",
+    bg: "#f7f1e8",
+    fg: "#1e1511",
+    muted: "#7b6a5c",
+    accent: "#a67c45",
+    surface: "#ede3d4",
     headline: "Kahvenin kendi köşesi.",
     statement:
       "Fincanlar *camın ardında* sergilenir. *Sıcak ışık* tezgâha düşer. Çekmece ve dolaplar, kahveye dair her şeyi *gözden uzak* tutar.",
@@ -73,11 +73,11 @@ export const stories: Record<string, Story> = {
     ],
   },
   "arden-ahsap-konsol": {
-    bg: "#1b120d",
-    fg: "#f5eadc",
-    muted: "#ab9684",
-    accent: "#d6b06f",
-    surface: "#271a13",
+    bg: "#f5eee5",
+    fg: "#1e1511",
+    muted: "#7d6858",
+    accent: "#a67c45",
+    surface: "#eadfcf",
     headline: "Ahşabın yatay sessizliği.",
     statement:
       "Kulp yok; yalnızca *ahşabın damarı* var. Dört ön panel tek bir çizgide birleşir, *kısa ayaklar* alçak gövdeyi yerden hafifçe kaldırır.",
@@ -118,7 +118,7 @@ export const stories: Record<string, Story> = {
     bg: "#efe3d2",
     fg: "#1e1511",
     muted: "#7d6a5b",
-    accent: "#8f6331",
+    accent: "#a67c45",
     surface: "#e4d5c0",
     headline: "Bir kıvrım, bir minder.",
     statement:
@@ -202,10 +202,10 @@ export const stories: Record<string, Story> = {
 
 /** Kaydı olmayan ürünler için sade tema. */
 export const defaultStory: Story = {
-  bg: "#f8f1e7",
+  bg: "#fbf8f3",
   fg: "#1e1511",
-  muted: "#846f60",
-  accent: "#9a6c38",
+  muted: "#7d6a5b",
+  accent: "#a67c45",
   surface: "#efe5d5",
   headline: "",
   statement: "",

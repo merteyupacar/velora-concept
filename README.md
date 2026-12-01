@@ -53,3 +53,8 @@ npm run models   # public/models/*.glb dosyalarını yeniden üretir (Playwright
 ```
 
 Yeni bir ürün eklemek için `products` tablosuna satır ekleyin ve `model_url` alanına ürünün GLB dosyasının adresini yazın (1 birim = 1 metre, orijin taban merkezinde, ön yüz +Z).
+
+## Yapılacaklar
+
+- **Yapay zekâ özelliklerini aç (AI Gateway kredisi bekleniyor).** "Odam" akışındaki otomatik oda ölçümü (`/api/oda-analiz`, `google/gemini-3-flash`) ve "Yapay Zekâ Fotoğrafı" (`/api/ai-render`, `google/gemini-3.1-flash-image`) kodda hazır; Vercel ekibinin (WhiteGrupAs) AI Gateway bakiyesi ücretsiz katmanda olduğu için şu an `ai_unavailable` dönüyor. Kredi yüklenince kod değişmeden açılır; ardından canlıda bir oda fotoğrafıyla iki uç nokta test edilmeli ve AI Gateway'de aylık bütçe sınırı kontrol edilmeli.
+- **Online ödeme.** Sipariş şu an talep olarak `inquiries` tablosuna düşüyor; ürün fiyatları ve ödeme sağlayıcısı (iyzico / PayTR / Stripe) belirlenince ödeme adımı eklenecek.

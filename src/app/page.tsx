@@ -5,35 +5,35 @@ import { formatDims } from "@/lib/products";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
 import { ModelViewer } from "@/components/ModelViewer";
-import { ArrowRight, Camera, Phone, Ruler, Scan } from "@/components/icons";
+import { ArrowRight, Bag, Camera, Cube, Phone, Ruler, Scan } from "@/components/icons";
 
 const modes = [
   {
-    icon: Phone,
-    title: "Canlı AR",
-    text: "Telefonunuzun kamerasını odanıza tutun; mobilya gerçek ölçüsüyle zemine yerleşsin. Etrafında dolaşın, yakından bakın.",
-  },
-  {
-    icon: Scan,
-    title: "3D oda taraması",
-    text: "Odanızı telefonunuzla 3D tarayın, dosyayı yükleyin. Evinizin dijital ikizinde mobilyaları dilediğiniz gibi yerleştirin.",
-  },
-  {
     icon: Camera,
-    title: "Tek fotoğrafla",
-    text: "Odanızın bir fotoğrafını yükleyin; mobilyayı fotoğrafın içine perspektifiyle oturtun ve sonucu kaydedin.",
+    title: "Odamın fotoğrafı",
+    text: "Odanızı telefonla çekin ya da bir fotoğraf yükleyin. Mobilyayı fotoğrafınızın içinde, gerçek perspektifiyle görün.",
   },
   {
     icon: Ruler,
     title: "Ölçülerle oda",
-    text: "Sadece en, boy ve yüksekliği girin. Duvar rengini ve zemini seçin; mobilyanın sığıp sığmadığını santimiyle görün.",
+    text: "En, boy ve tavan yüksekliğini girin; duvar rengi ve zemini seçin. Sığıp sığmadığını santimiyle görün.",
+  },
+  {
+    icon: Phone,
+    title: "Canlı AR",
+    text: "Telefon kameranızı odanıza tutun; mobilya gerçek ölçüsüyle zemine ya da duvara yerleşsin.",
+  },
+  {
+    icon: Scan,
+    title: "3D oda taraması",
+    text: "Odanızın 3D taramasını yükleyin, mobilyaları evinizin dijital ikizine yerleştirin.",
   },
 ];
 
 const steps = [
-  ["01", "Odanızı getirin", "AR ile canlı bakın, 3D taramanızı ya da fotoğrafınızı yükleyin, isterseniz yalnızca ölçüleri girin."],
-  ["02", "Mobilyayı yerleştirin", "Parçaları sürükleyin, döndürün, duvara yaslayın. Her şey katalogdaki gerçek ölçüsünde."],
-  ["03", "Kaydedin, teklif alın", "Tasarımınızı bağlantıyla paylaşın, görselini indirin ve aynı seçki için teklif isteyin."],
+  { n: "1", icon: Camera, t: "Odanızı çekin", d: "Telefonla bir fotoğraf çekin ya da yükleyin, odanıza bir ad verin." },
+  { n: "2", icon: Cube, t: "Mobilyayı yerleştirin", d: "Sürükleyin, döndürün, duvara asın. Her parça gerçek ölçüsünde." },
+  { n: "3", icon: Bag, t: "Beğendiğinizi alın", d: "Odadakileri tek dokunuşla sepete ekleyin, siparişinizi verin." },
 ];
 
 export default async function Home() {
@@ -51,38 +51,39 @@ export default async function Home() {
           <div>
             <p className="eyebrow rise flex items-center gap-3">
               <span className="h-px w-10 bg-accent" />
-              Evinde Dene · 3D &amp; AR
+              Furniture &amp; Living
             </p>
-            <h1 className="display rise mt-7 text-[3.3rem] sm:text-7xl lg:text-[5.6rem]" style={{ ["--rise-delay" as string]: "80ms" }}>
-              Önce evinizde <em>görün.</em>
-              <br />
-              Sonra karar verin.
+            <h1 className="display rise mt-7 text-[3.2rem] sm:text-7xl lg:text-[5.6rem]" style={{ ["--rise-delay" as string]: "80ms" }}>
+              Mobilyanızı <em>odanızda</em> görün.
             </h1>
             <p className="rise mt-7 max-w-xl text-[1.05rem] leading-relaxed text-cocoa/80" style={{ ["--rise-delay" as string]: "180ms" }}>
-              Velora Concept mobilyalarını kendi odanıza gerçek ölçüleriyle yerleştirin —
-              telefonunuzun kamerasıyla, odanızın 3D taramasıyla ya da tek bir fotoğrafla.
+              Odanızın fotoğrafını yükleyin, Velora Concept mobilyalarını gerçek ölçüleriyle içine yerleştirin.
+              Beğendiğinizi aynı yerden satın alın.
             </p>
             <div className="rise mt-9 flex flex-col gap-3 sm:flex-row" style={{ ["--rise-delay" as string]: "280ms" }}>
-              <Link href="/evinde-dene" className="btn btn-accent">
-                Evinde Dene
-                <ArrowRight />
+              <Link href="/evinde-dene?mod=oda" className="btn btn-accent">
+                <Camera width={17} height={17} />
+                Odamın Fotoğrafını Yükle
               </Link>
               <Link href="/koleksiyon" className="btn btn-ghost">
                 Koleksiyonu Keşfet
               </Link>
             </div>
-            <dl className="rise mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-ink/15 pt-6" style={{ ["--rise-delay" as string]: "380ms" }}>
-              {[
-                ["1:1", "Gerçek ölçü"],
-                ["4", "Deneme yöntemi"],
-                ["0", "Uygulama indirme"],
-              ].map(([k, v]) => (
-                <div key={v}>
-                  <dt className="display text-4xl">{k}</dt>
-                  <dd className="mt-1 text-xs font-medium text-clay">{v}</dd>
-                </div>
+            <ol className="rise mt-12 grid max-w-xl gap-3 sm:grid-cols-3" style={{ ["--rise-delay" as string]: "380ms" }}>
+              {steps.map((st) => (
+                <li key={st.n} className="flex items-start gap-3 rounded-2xl border border-[#d9c3a0]/60 bg-white/60 p-3.5 backdrop-blur sm:flex-col sm:gap-2.5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#f3dfb1] to-[#c79a5c] text-ink">
+                    <st.icon width={16} height={16} />
+                  </span>
+                  <span>
+                    <span className="block text-[0.82rem] font-bold">
+                      {st.n}. {st.t}
+                    </span>
+                    <span className="mt-0.5 block text-[0.74rem] leading-snug text-clay">{st.d}</span>
+                  </span>
+                </li>
               ))}
-            </dl>
+            </ol>
           </div>
 
           <div className="rise relative" style={{ ["--rise-delay" as string]: "200ms" }}>
@@ -128,7 +129,7 @@ export default async function Home() {
       <div className="overflow-hidden border-y border-ink/10 bg-sand/60 py-4" aria-hidden>
         <div className="marquee-track flex w-max gap-12 whitespace-nowrap font-display text-2xl italic text-cocoa/70">
           {Array.from({ length: 2 }).flatMap((_, k) =>
-            ["Gerçek ölçüde yerleştirin", "Artırılmış gerçeklik", "3D oda taraması", "Fotoğrafla deneme", "Tasarımı kaydedin", "Teklifinizi alın"].map(
+            ["Odanızın fotoğrafıyla", "Gerçek ölçüde", "Duvara asın, yere yerleştirin", "Telefonda AR", "Odalarım", "Tek dokunuşla satın alın"].map(
               (t) => (
                 <span key={`${k}-${t}`} className="flex items-center gap-12">
                   {t}
@@ -164,39 +165,40 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ───────────── Evinde Dene ───────────── */}
-      <section id="nasil-calisir" className="on-dark scroll-mt-20 bg-ink text-cream">
-        <div className="mx-auto max-w-[1400px] px-5 py-20 md:px-10 md:py-32">
+      {/* ───────────── Nasıl çalışır ───────────── */}
+      <section id="nasil-calisir" className="scroll-mt-20 border-y border-[#e2d3bb] bg-gradient-to-b from-sand to-cream">
+        <div className="mx-auto max-w-[1400px] px-5 py-20 md:px-10 md:py-28">
           <div className="grid gap-14 lg:grid-cols-2 lg:items-center">
             <Reveal>
-              <p className="eyebrow !text-accent">Evinde Dene</p>
+              <p className="eyebrow !text-accent">Nasıl çalışır</p>
               <h2 className="display mt-4 text-5xl md:text-7xl">
                 Eviniz, <em>sizin</em> showroom&apos;unuz.
               </h2>
-              <p className="mt-6 max-w-xl leading-relaxed text-cream/65">
-                Bir mobilyanın eve yakışıp yakışmayacağını hayal etmek zorunda değilsiniz. Odanızı
-                getirin, mobilyayı gerçek ölçüsünde içine koyun; karar vermeden önce her açıdan bakın.
+              <p className="mt-6 max-w-xl leading-relaxed text-cocoa/75">
+                Bir mobilyanın evinize yakışıp yakışmayacağını hayal etmek zorunda değilsiniz. Üç adımda görün, karar verin.
               </p>
-              <ol className="mt-10 space-y-7">
-                {steps.map(([n, t, d]) => (
-                  <li key={n} className="flex gap-6 border-t border-cream/15 pt-6">
-                    <span className="display text-3xl text-accent">{n}</span>
+              <ol className="mt-10 space-y-3">
+                {steps.map((st) => (
+                  <li key={st.n} className="flex items-center gap-5 rounded-2xl border border-[#e2d3bb] bg-white/70 p-4 md:p-5">
+                    <span className="display grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#f3dfb1] to-[#c79a5c] text-2xl text-ink">
+                      {st.n}
+                    </span>
                     <div>
-                      <p className="text-lg font-semibold">{t}</p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-cream/55">{d}</p>
+                      <p className="text-[1.02rem] font-bold">{st.t}</p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-clay">{st.d}</p>
                     </div>
                   </li>
                 ))}
               </ol>
-              <Link href="/evinde-dene" className="btn btn-accent mt-10">
-                Stüdyoyu Aç
+              <Link href="/evinde-dene?mod=oda" className="btn btn-accent mt-9">
+                Hemen Deneyin
                 <ArrowRight />
               </Link>
             </Reveal>
 
             {showcase?.model_url && (
               <Reveal delay={150}>
-                <div className="relative overflow-hidden rounded-[2.2rem] bg-gradient-to-b from-[#efe5d5] to-[#d9c9b2]">
+                <div className="relative overflow-hidden rounded-[2.2rem] border border-[#e2d3bb] bg-gradient-to-b from-white to-[#efe3d1]">
                   <ModelViewer
                     src={showcase.model_url}
                     alt={`${showcase.name} 3D model`}
@@ -204,26 +206,24 @@ export default async function Home() {
                     orbit="-32deg 72deg auto"
                   />
                   <div className="pointer-events-none absolute left-5 top-5 flex flex-col gap-2 text-ink">
-                    <span className="w-max rounded-full bg-cream/90 px-3 py-1.5 text-[0.68rem] font-bold tracking-[0.18em]">
+                    <span className="w-max rounded-full bg-white/90 px-3 py-1.5 text-[0.68rem] font-bold tracking-[0.18em]">
                       CANLI 3D · {showcase.code}
                     </span>
-                    <span className="w-max rounded-full bg-cream/70 px-3 py-1.5 text-[0.7rem] font-medium">
-                      Sürükleyerek döndürün
-                    </span>
+                    <span className="w-max rounded-full bg-white/70 px-3 py-1.5 text-[0.7rem] font-medium">Sürükleyerek döndürün</span>
                   </div>
                 </div>
               </Reveal>
             )}
           </div>
 
-          <div className="mt-20 grid gap-px overflow-hidden rounded-[1.75rem] bg-cream/12 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {modes.map((m, i) => (
-              <Reveal key={m.title} delay={i * 80} className="bg-ink p-7 md:p-8">
-                <span className="grid h-12 w-12 place-items-center rounded-full border border-cream/25 text-accent">
-                  <m.icon width={20} height={20} />
+              <Reveal key={m.title} delay={i * 80} className="rounded-[1.5rem] border border-[#e2d3bb] bg-white/70 p-6 md:p-7">
+                <span className="grid h-11 w-11 place-items-center rounded-full border border-[#d9c3a0] text-accent">
+                  <m.icon width={19} height={19} />
                 </span>
-                <h3 className="display mt-6 text-3xl">{m.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-cream/55">{m.text}</p>
+                <h3 className="display mt-5 text-[1.9rem]">{m.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-clay">{m.text}</p>
               </Reveal>
             ))}
           </div>
@@ -302,8 +302,8 @@ export default async function Home() {
             Odanızın fotoğrafını yükleyin, mobilyalarımızı yerleştirin ve beğendiğiniz seçkiyi satın alın.
           </p>
           <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/evinde-dene" className="btn btn-accent">
-              Evinde Dene
+            <Link href="/evinde-dene?mod=oda" className="btn btn-accent">
+              Odamın Fotoğrafını Yükle
               <ArrowRight />
             </Link>
             <Link href="/teklif" className="btn btn-light">

@@ -135,7 +135,7 @@ const defaultRoom: Room = { width: 4.2, depth: 3.6, height: 2.7, wall: "#efe8dc"
 export const useStudio = create<StudioState>()(
   persist(
     (set, get) => ({
-      mode: "olcu",
+      mode: "foto",
       room: defaultRoom,
       photo: { fov: 55, camHeight: 1.45, pitch: -6, grid: true },
       scan: { scale: 1, rot: 0, lift: 0 },
@@ -367,7 +367,7 @@ export const useStudio = create<StudioState>()(
       version: 1,
       partialize: (s) => ({
         // fotoğraf ve tarama dosyaları cihazda kalır; yenilemede ölçülü odaya dönülür
-        mode: s.mode === "ar" ? "ar" : "olcu",
+        mode: s.mode === "ar" ? "ar" : s.mode === "foto" ? "foto" : "olcu",
         room: s.room,
         realistic: s.realistic,
         items: s.mode === "foto" ? [] : s.items,

@@ -51,10 +51,10 @@ function StageNote({ children }: { children: ReactNode }) {
 }
 
 const modeTabs: { id: RoomMode; label: string; icon: typeof Ruler }[] = [
-  { id: "olcu", label: "Ölçülerle", icon: Ruler },
-  { id: "tarama", label: "3D Tarama", icon: Scan },
   { id: "foto", label: "Odam", icon: Camera },
+  { id: "olcu", label: "Ölçülerle", icon: Ruler },
   { id: "ar", label: "Canlı AR", icon: Phone },
+  { id: "tarama", label: "3D Tarama", icon: Scan },
 ];
 
 const DEG = Math.PI / 180;
@@ -238,6 +238,7 @@ export function Studio({ products }: { products: Product[] }) {
     handled.current = true;
     const slug = params.get("urun");
     const wantAr = params.get("mod") === "ar";
+    const wantRoom = params.get("mod") === "oda";
     const designId = params.get("tasarim");
     const s = st();
 
@@ -265,8 +266,10 @@ export function Studio({ products }: { products: Product[] }) {
         }
       } else if (wantAr) {
         s.setMode("ar", catalog);
+      } else if (wantRoom) {
+        s.setMode("foto", catalog);
       }
-      if (slug || wantAr || designId) router.replace("/evinde-dene", { scroll: false });
+      if (slug || wantAr || wantRoom || designId) router.replace("/evinde-dene", { scroll: false });
     })();
   }, [hydrated, params, catalog, router, notify, st]);
 
@@ -472,6 +475,9 @@ export function Studio({ products }: { products: Product[] }) {
               <button type="button" className="btn btn-accent mt-6" onClick={() => window.dispatchEvent(new Event(PICK_ROOM_EVENT))}>
                 <Upload /> Odamın Fotoğrafını Yükle
               </button>
+              <button type="button" className="mt-4 block w-full text-xs font-semibold text-clay underline underline-offset-4 hover:text-accent" onClick={() => st().setMode("olcu", catalog)}>
+                Fotoğrafım yok, ölçülerle başlayacağım
+              </button>
             </div>
           ) : (
             <div className="relative" style={{ width: boxW || "100%", height: boxH || "100%" }}>
@@ -487,7 +493,7 @@ export function Studio({ products }: { products: Product[] }) {
 
           {/* üst bilgi */}
           <div className="pointer-events-none absolute left-4 top-4 flex max-w-[calc(100%-10.5rem)] flex-col gap-2 lg:max-w-[70%]">
-            <span className="w-max max-w-full truncate rounded-full bg-cream/90 px-3.5 py-2 text-[0.72rem] font-semibold text-cocoa shadow-sm backdrop-blur">
+            <span className="hidden w-max max-w-full truncate rounded-full bg-cream/90 px-3.5 py-2 text-[0.72rem] font-semibold text-cocoa shadow-sm backdrop-blur sm:block">
               {hint}
             </span>
             {tooTall.map((p) => (
