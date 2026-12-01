@@ -67,3 +67,6 @@ export const Upload = (p: P) => (
 export const Eye = (p: P) => (
   <svg {...base} {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.6" /></svg>
 );
+export const ArrowDown = (p: P) => (
+  <svg {...base} {...p}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+);

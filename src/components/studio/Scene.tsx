@@ -558,7 +558,7 @@ function Furniture({ item, product }: { item: PlacedItem; product: StudioProduct
   const b = 0.018;
   return (
     <group
-      position={[item.x, 0, item.z]}
+      position={[item.x, item.y ?? 0, item.z]}
       rotation-y={item.rot}
       onPointerDown={onDown}
       onPointerMove={onMove}

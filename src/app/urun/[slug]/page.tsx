@@ -335,7 +335,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
               </h2>
               <p className="mx-auto mt-5 max-w-xl text-cocoa/75">
                 Modeli sürükleyerek döndürün. Telefonunuzda “Odanda Gör” düğmesiyle {product.name} gerçek ölçüsünde
-                ({formatDims(product)}) zemininize yerleşir.
+                ({formatDims(product)}) {product.mount === "wall" ? "duvarınıza" : "zemininize"} yerleşir.
               </p>
             </div>
             <ModelViewer
@@ -344,6 +344,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
               className="h-[62vh] min-h-[420px] w-full md:h-[78vh]"
               autoRotate={product.depth_cm > 15}
               orbit={product.depth_cm > 15 ? "-28deg 76deg auto" : "-14deg 84deg auto"}
+              placement={product.mount === "wall" ? "wall" : "floor"}
             />
           </div>
         </section>

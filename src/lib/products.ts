@@ -20,6 +20,8 @@ export type Product = {
   dims_note?: string | null;
   /** Katalogda verilmeyen ölçüler; yalnızca 3D yerleşim için tahmini değer taşır. */
   unknown_dims?: ("width" | "height" | "depth")[];
+  /** "wall": duvara asılır (stüdyoda göz hizasına asılır, AR'da duvara yerleşir). */
+  mount?: "wall" | "floor";
 };
 
 /**
@@ -219,6 +221,7 @@ export const seedProducts: Product[] = [
   {
     id: "vc-42",
     slug: "flora-ahsap-ayna",
+    mount: "wall",
     code: "VC-42",
     name: "Flora Ahşap Ayna",
     category: "Ayna",
@@ -597,6 +600,7 @@ export const seedProducts: Product[] = [
   {
     id: "vc-23",
     slug: "kelebek-raf",
+    mount: "wall",
     code: "VC-23",
     name: "Kelebek Raf",
     category: "Raf",
@@ -681,6 +685,7 @@ export const seedProducts: Product[] = [
   {
     id: "vc-8",
     slug: "magma-tablo",
+    mount: "wall",
     code: "VC-8",
     name: "Magma Tablo",
     category: "Tablo",
@@ -702,6 +707,7 @@ export const seedProducts: Product[] = [
   {
     id: "vc-34",
     slug: "merlot-tablo",
+    mount: "wall",
     code: "VC-34",
     name: "Merlot Tablo",
     category: "Tablo",
@@ -723,6 +729,7 @@ export const seedProducts: Product[] = [
   {
     id: "vc-35",
     slug: "cabarnet-tablo",
+    mount: "wall",
     code: "VC-35",
     name: "Cabarnet Tablo",
     category: "Tablo",

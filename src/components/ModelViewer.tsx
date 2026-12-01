@@ -15,6 +15,7 @@ export function ModelViewer({
   alt,
   autoRotate = true,
   showAr = true,
+  placement = "floor",
   className = "",
   orbit = "-28deg 76deg auto",
 }: {
@@ -22,6 +23,7 @@ export function ModelViewer({
   alt: string;
   autoRotate?: boolean;
   showAr?: boolean;
+  placement?: "floor" | "wall";
   className?: string;
   orbit?: string;
 }) {
@@ -62,7 +64,7 @@ export function ModelViewer({
           ar={showAr}
           ar-modes="webxr scene-viewer quick-look"
           ar-scale="fixed"
-          ar-placement="floor"
+          ar-placement={placement}
           camera-controls
           auto-rotate={autoRotate}
           auto-rotate-delay="800"

@@ -10,10 +10,18 @@ export type ViewKind = "ic" | "perspektif" | "ust";
 
 export type StudioProduct = Pick<
   Product,
-  "slug" | "code" | "name" | "category" | "width_cm" | "height_cm" | "depth_cm" | "image_url" | "model_url"
+  "slug" | "code" | "name" | "category" | "width_cm" | "height_cm" | "depth_cm" | "image_url" | "model_url" | "mount"
 >;
 
-export type PlacedItem = { id: string; slug: string; x: number; z: number; rot: number };
+/** y: yerden yükseklik (metre); duvara asılan ürünlerde > 0. */
+export type PlacedItem = { id: string; slug: string; x: number; z: number; rot: number; y?: number };
+
+/** Duvara asılan bir ürünün varsayılan yüksekliği: merkezi ~1,5 m'de. */
+export function defaultElevation(p: Pick<StudioProduct, "height_cm" | "mount">, ceiling: number) {
+  if (p.mount !== "wall") return 0;
+  const h = p.height_cm / 100;
+  return Math.max(0, Math.min(1.5 - h / 2, ceiling - h - 0.05));
+}
 
 export type Room = { width: number; depth: number; height: number; wall: string; floor: FloorKind };
 export type PhotoSettings = { fov: number; camHeight: number; pitch: number; grid: boolean };
@@ -102,6 +110,7 @@ type StudioState = {
   addItem: (p: StudioProduct, catalog: Map<string, StudioProduct>) => string;
   moveItem: (id: string, x: number, z: number) => void;
   rotateItem: (id: string, delta: number, p: StudioProduct) => void;
+  liftItem: (id: string, delta: number, p: StudioProduct) => void;
   duplicateItem: (id: string, p: StudioProduct) => void;
   removeItem: (id: string) => void;
   clearItems: () => void;
@@ -273,7 +282,8 @@ export const useStudio = create<StudioState>()(
           x = ((n % 3) - 1) * 0.8 * (n ? 1 : 0);
           z = 0;
         }
-        set({ items: [...s.items, { id, slug: p.slug, x, z, rot: rot < 0 ? rot + Math.PI * 2 : rot }], selectedId: id });
+        const y = defaultElevation(p, s.mode === "olcu" ? s.room.height : 3);
+        set({ items: [...s.items, { id, slug: p.slug, x, z, y, rot: rot < 0 ? rot + Math.PI * 2 : rot }], selectedId: id });
         return id;
       },
 
@@ -290,6 +300,16 @@ export const useStudio = create<StudioState>()(
             return { ...i, rot, x, z };
           }),
         })),
+
+      liftItem: (id, delta, p) =>
+        set((s) => {
+          const max = Math.max(0, (s.mode === "olcu" ? s.room.height : 3.5) - p.height_cm / 100);
+          return {
+            items: s.items.map((i) =>
+              i.id === id ? { ...i, y: Math.round(Math.max(0, Math.min(max, (i.y ?? 0) + delta)) * 100) / 100 } : i,
+            ),
+          };
+        }),
 
       duplicateItem: (id, p) => {
         const s = get();

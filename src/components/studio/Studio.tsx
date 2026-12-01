@@ -17,6 +17,7 @@ import {
   Check,
   Copy,
   Cube,
+  ArrowDown,
   Download,
   Eye,
   Phone,
@@ -242,7 +243,7 @@ export function Studio({ products }: { products: Product[] }) {
         if (error || !row) {
           notify("Bu tasarım bulunamadı.");
         } else {
-          const list = (row.items as { slug: string; x: number; z: number; rot: number }[]).filter((i) =>
+          const list = (row.items as { slug: string; x: number; z: number; y?: number; rot: number }[]).filter((i) =>
             catalog.has(i.slug),
           );
           s.loadDesign(row.room ?? {}, list);
@@ -289,6 +290,8 @@ export function Studio({ products }: { products: Product[] }) {
       if (e.key === "Delete" || e.key === "Backspace") s.removeItem(it.id);
       else if ((e.key === "r" || e.key === "R") && p) s.rotateItem(it.id, 90 * DEG, p);
       else if (e.key === "Escape") s.select(null);
+      else if ((e.key === "PageUp" || e.key === "+") && p) s.liftItem(it.id, 0.05, p);
+      else if ((e.key === "PageDown" || e.key === "-") && p) s.liftItem(it.id, -0.05, p);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -326,7 +329,7 @@ export function Studio({ products }: { products: Product[] }) {
     const { error } = await supabase.from("designs").insert({
       id,
       room: { v: 1, source: s.mode, ...s.room },
-      items: s.items.map((i) => ({ slug: i.slug, x: r3(i.x), z: r3(i.z), rot: r3(i.rot) })),
+      items: s.items.map((i) => ({ slug: i.slug, x: r3(i.x), z: r3(i.z), y: r3(i.y ?? 0), rot: r3(i.rot) })),
     });
     return error ? null : id;
   }
@@ -432,6 +435,7 @@ export function Studio({ products }: { products: Product[] }) {
                 alt={`${arProduct.name} 3D model`}
                 className="h-full w-full"
                 autoRotate={false}
+                placement={arProduct.mount === "wall" ? "wall" : "floor"}
               />
             ) : (
               <StageNote>Bu ürün için 3D model yok.</StageNote>
@@ -581,6 +585,19 @@ export function Studio({ products }: { products: Product[] }) {
               >
                 90°
               </button>
+              <span className="mx-1 h-6 w-px bg-cream/20" />
+              <ToolBtn label="5 cm indir" onClick={() => st().liftItem(selected.id, -0.05, selectedProduct)}>
+                <ArrowDown />
+              </ToolBtn>
+              <span className="min-w-[4.2rem] text-center text-[0.68rem] font-semibold leading-tight tabular-nums text-cream/80" title="Yerden yükseklik">
+                Yerden
+                <br />
+                {Math.round((selected.y ?? 0) * 100)} cm
+              </span>
+              <ToolBtn label="5 cm yükselt" onClick={() => st().liftItem(selected.id, 0.05, selectedProduct)}>
+                <ArrowDown style={{ transform: "rotate(180deg)" }} />
+              </ToolBtn>
+              <span className="mx-1 h-6 w-px bg-cream/20" />
               <ToolBtn label="Çoğalt" onClick={() => st().duplicateItem(selected.id, selectedProduct)}>
                 <Copy />
               </ToolBtn>
@@ -736,7 +753,7 @@ export function Studio({ products }: { products: Product[] }) {
           {mode === "ar" && arProduct && (
             <div className="mt-6 space-y-4">
               <p className="text-xs leading-relaxed text-cocoa/85">
-                Telefonunuzda <strong>“Odanda Gör (AR)”</strong> düğmesine dokunun, kamerayı zemine tutun; {arProduct.name} gerçek
+                Telefonunuzda <strong>“Odanda Gör (AR)”</strong> düğmesine dokunun, kamerayı {arProduct.mount === "wall" ? "duvara" : "zemine"} tutun; {arProduct.name} gerçek
                 ölçüsüyle ({arProduct.width_cm} × {arProduct.height_cm} × {arProduct.depth_cm} cm) odanıza yerleşir.
               </p>
               <div className="mb-1 space-y-3">
