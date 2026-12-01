@@ -608,6 +608,8 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
   const items = useStudio((s) => s.items);
   const dragging = useStudio((s) => s.dragging);
   const renderActive = useStudio((s) => s.renderActive);
+  // temas gölgesi yalnızca yerleşim değişince yeniden hesaplanır (her karede değil)
+  const shadowKey = items.map((i) => `${i.slug}:${i.x.toFixed(3)}:${i.z.toFixed(3)}:${i.rot.toFixed(3)}`).join("|");
   const isPhoto = mode === "foto";
 
   useEffect(
@@ -621,7 +623,7 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
       camera={{ fov: 42, near: 0.05, far: 90, position: [3.6, 3.6, 5.6] }}
       onCreated={({ gl }) => {
@@ -639,6 +641,8 @@ export default function Scene({ catalog }: { catalog: Map<string, StudioProduct>
       {mode === "tarama" && <ScanStage />}
       {mode !== "tarama" && items.length > 0 && (
         <ContactShadows
+          key={dragging ? "surukleniyor" : shadowKey}
+          frames={dragging ? Infinity : 240}
           userData={{ ptHide: true }}
           position={[0, 0.004, isPhoto ? -4 : 0]}
           scale={isPhoto ? 16 : 12}

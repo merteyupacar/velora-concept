@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { DenoiseMaterial, WebGLPathTracer } from "three-gpu-pathtracer";
+import { GenerateMeshBVHWorker } from "three-mesh-bvh/src/workers/GenerateMeshBVHWorker.js";
 import { useStudio } from "./store";
 
 /** Işın izlemenin hedeflediği örnek sayısı; sonra işlem durur. */
@@ -15,6 +16,14 @@ type Saved = { obj: THREE.Object3D; visible: boolean } | { mat: THREE.Material; 
 /** Işın izleyiciyi, gürültü gidermeyi ve pozlamayı kurar; temizleme işleviyle döner. */
 function createTracer(gl: THREE.WebGLRenderer) {
   const pt = new WebGLPathTracer(gl);
+  // ağır hazırlık (BVH) arka plan iş parçacığında yapılır; sayfa donmaz
+  let worker: GenerateMeshBVHWorker | null = null;
+  try {
+    worker = new GenerateMeshBVHWorker();
+    pt.setBVHWorker(worker);
+  } catch {
+    worker = null;
+  }
   pt.bounces = 6;
   pt.filterGlossyFactor = 0.6;
   pt.minSamples = 1;
@@ -49,11 +58,13 @@ function createTracer(gl: THREE.WebGLRenderer) {
 
   return {
     pt,
+    async: worker !== null,
     dispose() {
       gl.toneMappingExposure = exposure;
       denoise.dispose();
       denoise.material.dispose();
       pt.dispose();
+      worker?.dispose();
     },
   };
 }
@@ -73,12 +84,15 @@ export function PathTracer() {
   const view = useStudio((s) => s.view);
   const mode = useStudio((s) => s.mode);
   const ptRef = useRef<WebGLPathTracer | null>(null);
+  const asyncRef = useRef(false);
+  const readyRef = useRef(false);
   const lastReport = useRef(0);
 
   // kurulum
   useEffect(() => {
     const t = createTracer(gl);
     ptRef.current = t.pt;
+    asyncRef.current = t.async;
     return () => {
       t.dispose();
       ptRef.current = null;
@@ -110,16 +124,37 @@ export function PathTracer() {
           m.side = THREE.DoubleSide;
         }
       });
-      pt.setScene(scene, camera);
       lastReport.current = 0;
+      readyRef.current = false;
+      useStudio.getState().setRenderSamples(0);
+      const done = () => {
+        if (cancelled) return;
+        readyRef.current = true;
+        restore();
+      };
+      if (asyncRef.current) {
+        pt.setSceneAsync(scene, camera).then(done, () => {
+          // arka plan başarısızsa eşzamanlı kur
+          if (cancelled) return;
+          pt.setScene(scene, camera);
+          done();
+        });
+      } else {
+        pt.setScene(scene, camera);
+        done();
+      }
     });
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      for (const s of saved) if ("obj" in s) s.obj.visible = s.visible;
+    };
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      for (const s of saved) {
-        if ("obj" in s) s.obj.visible = s.visible;
-        else s.mat.side = s.side;
-      }
+      restore();
+      for (const s of saved) if (!("obj" in s)) s.mat.side = s.side;
     };
   }, [scene, camera, items, room, view, mode]);
 
@@ -138,6 +173,11 @@ export function PathTracer() {
   useFrame(() => {
     const pt = ptRef.current;
     if (!pt) return;
+    if (!readyRef.current) {
+      // hazırlanırken normal görünümü çizmeye devam et
+      gl.render(scene, camera);
+      return;
+    }
     // hedefe ulaşınca çizmeyi bırak; tuval son görüntüyü korur (preserveDrawingBuffer)
     if (pt.samples < PT_TARGET_SAMPLES) pt.renderSample();
     const n = Math.floor(pt.samples);

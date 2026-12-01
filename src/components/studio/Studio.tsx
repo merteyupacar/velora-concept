@@ -181,43 +181,23 @@ export function Studio({ products }: { products: Product[] }) {
   const arSlug = useStudio((s) => s.arSlug);
   const renderActive = useStudio((s) => s.renderActive);
   const renderSamples = useStudio((s) => s.renderSamples);
-  const realistic = useStudio((s) => s.realistic);
-  const dragging = useStudio((s) => s.dragging);
 
-  /* ---- gerçekçi ışık: sahne ~1,4 sn hareketsiz kalınca ışın izlemeye geç ---- */
-  const [idle, setIdle] = useState(false);
-  const idleTimer = useRef<number | undefined>(undefined);
+  /* ---- fotoğraf çekimi (ışın izleme): kullanıcı başlatır, herhangi bir etkileşim durdurur ---- */
   const poke = useCallback(() => {
-    setIdle(false);
-    window.clearTimeout(idleTimer.current);
-    idleTimer.current = window.setTimeout(() => setIdle(true), 1400);
+    if (useStudio.getState().renderActive) useStudio.getState().setRenderActive(false);
   }, []);
-  useEffect(() => {
-    idleTimer.current = window.setTimeout(() => setIdle(true), 1400);
-    const unsub = useStudio.subscribe((s, p) => {
-      if (
-        s.items !== p.items ||
-        s.room !== p.room ||
-        s.view !== p.view ||
-        s.viewNonce !== p.viewNonce ||
-        s.mode !== p.mode ||
-        s.selectedId !== p.selectedId ||
-        s.scan !== p.scan ||
-        s.scanUrl !== p.scanUrl ||
-        s.realistic !== p.realistic
-      )
-        poke();
-    });
-    return () => {
-      unsub();
-      window.clearTimeout(idleTimer.current);
-    };
-  }, [poke]);
-  const wantTrace =
-    realistic && idle && !dragging && items.length > 0 && (mode === "olcu" || (mode === "tarama" && Boolean(scanUrl)));
-  useEffect(() => {
-    if (useStudio.getState().renderActive !== wantTrace) useStudio.getState().setRenderActive(wantTrace);
-  }, [wantTrace]);
+  useEffect(
+    () =>
+      useStudio.subscribe((s, p) => {
+        if (
+          s.renderActive &&
+          (s.items !== p.items || s.room !== p.room || s.view !== p.view || s.viewNonce !== p.viewNonce || s.mode !== p.mode || s.scanUrl !== p.scanUrl)
+        )
+          s.setRenderActive(false);
+      }),
+    [],
+  );
+  const canShoot = items.length > 0 && (mode === "olcu" || (mode === "tarama" && Boolean(scanUrl)));
   const st = useStudio.getState;
 
   const [toast, setToast] = useState<string | null>(null);
@@ -509,18 +489,32 @@ export function Studio({ products }: { products: Product[] }) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => st().setRealistic(!realistic)}
-              aria-pressed={realistic}
-              title="Sahne durunca ışığı fiziksel olarak hesaplar"
-              className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.72rem] font-semibold shadow-sm backdrop-blur transition-colors ${
-                realistic ? "btn-accent" : "bg-cream/90 text-cocoa hover:text-accent"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${realistic ? "bg-ink" : "bg-clay/50"}`} />
-              Gerçekçi ışık {realistic ? "açık" : "kapalı"}
-            </button>
+            {canShoot && !renderActive && (
+              <button
+                type="button"
+                className="btn btn-sm btn-accent"
+                title="Işığı fiziksel olarak hesaplayıp fotoğraf kalitesinde görüntü üretir"
+                onClick={() => {
+                  st().select(null);
+                  st().setRenderActive(true);
+                }}
+              >
+                <Camera width={15} height={15} />
+                Fotoğraf Çek
+              </button>
+            )}
+            </div>
+          )}
+
+          {renderActive && renderSamples === 0 && (
+            <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-ink/25">
+              <div className="flex items-center gap-4 rounded-3xl bg-ink/90 px-6 py-5 text-cream shadow-2xl">
+                <span className="h-8 w-8 animate-spin rounded-full border-2 border-[#d4ab6c]/30 border-t-[#d4ab6c]" />
+                <div>
+                  <p className="text-sm font-semibold">Fotoğraf hazırlanıyor</p>
+                  <p className="mt-0.5 text-[0.72rem] text-cream/60">Işık hesabı birkaç saniye içinde başlar.</p>
+                </div>
+              </div>
             </div>
           )}
 
@@ -528,7 +522,9 @@ export function Studio({ products }: { products: Product[] }) {
             <div className="absolute left-4 top-16 z-10 flex items-center gap-3 rounded-full bg-ink/90 py-1.5 pl-4 pr-1.5 text-cream shadow-xl backdrop-blur">
               <div className="w-36">
                 <p className="flex justify-between text-[0.68rem] font-semibold">
-                  <span>{renderSamples >= PT_TARGET_SAMPLES ? "Fotoğraf hazır" : "Işık hesaplanıyor"}</span>
+                  <span>
+                    {renderSamples >= PT_TARGET_SAMPLES ? "Fotoğraf hazır" : renderSamples === 0 ? "Hazırlanıyor…" : "Işık hesaplanıyor"}
+                  </span>
                   <span className="tabular-nums text-cream/60">%{Math.min(100, Math.round((renderSamples / PT_TARGET_SAMPLES) * 100))}</span>
                 </p>
                 <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-cream/15">
