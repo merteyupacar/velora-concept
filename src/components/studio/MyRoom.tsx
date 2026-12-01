@@ -127,7 +127,12 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
       const j = await r.json();
       if (r.ok && j.is_room !== false) analysis = j as RoomAnalysis;
       else if (r.ok) notify("Bu fotoğrafta bir oda göremedik; varsayılan ölçüler kullanıldı.");
-      else notify(j.error ?? "Oda analiz edilemedi; varsayılan ölçüler kullanıldı.");
+      else
+        notify(
+          j.code === "ai_unavailable"
+            ? "Otomatik ölçüm şu an kapalı. Odanız açıldı; “3D Odam” görünümünde en, derinlik ve tavan yüksekliğini girin."
+            : (j.error ?? "Oda analiz edilemedi; varsayılan ölçüler kullanıldı."),
+        );
     } catch {
       notify("Oda analiz edilemedi; varsayılan ölçüler kullanıldı. Ölçüleri panelden düzeltebilirsiniz.");
     }
@@ -160,7 +165,7 @@ export function MyRoom({ catalog, notify }: { catalog: Map<string, StudioProduct
     setStep({ kind: "idle" });
     openRoom(saved);
     refresh();
-    notify(analysis ? `“${roomName}” hazır: ${analysis.summary}` : `“${roomName}” oluşturuldu.`);
+    if (analysis) notify(`“${roomName}” hazır: ${analysis.summary}`);
   }
 
   async function removeRoom(id: string) {

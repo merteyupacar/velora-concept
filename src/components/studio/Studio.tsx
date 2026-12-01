@@ -374,7 +374,12 @@ export function Studio({ products }: { products: Product[] }) {
         body: JSON.stringify({ image: before, slugs: [...new Set(items.map((i) => i.slug))], kind: mode === "foto" ? "photo" : "room" }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.image) throw new Error(j.error ?? "Fotoğraf üretilemedi.");
+      if (!r.ok || !j.image)
+        throw new Error(
+          j.code === "ai_unavailable"
+            ? "Yapay zekâ fotoğrafı şu anda kullanılamıyor. Bu arada “Işık Hesapla” ile gerçekçi görüntü alabilir, odanızdakileri satın alabilirsiniz."
+            : (j.error ?? "Fotoğraf üretilemedi."),
+        );
       setAi({ status: "done", image: j.image, before });
     } catch (e) {
       setAi({ status: "error", error: e instanceof Error ? e.message : "Fotoğraf üretilemedi." });

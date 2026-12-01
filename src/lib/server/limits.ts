@@ -33,3 +33,18 @@ export function parseImage(dataUrl: unknown, maxBytes = 3_500_000) {
   if (bytes > maxBytes) return null;
   return { mediaType: m[1], base64: m[2] };
 }
+
+/** Yapay zekâ hatasını müşteriye gösterilecek açıklamaya çevirir. */
+export function aiErrorResponse(e: unknown, fallback: string) {
+  const text = String((e as { message?: string })?.message ?? e);
+  if (/free tier|credits|no_providers_available|RestrictedModels/i.test(text)) {
+    return Response.json(
+      { error: "Yapay zekâ özellikleri şu anda kapalı.", code: "ai_unavailable" },
+      { status: 503 },
+    );
+  }
+  if (/rate limit|429/i.test(text)) {
+    return Response.json({ error: "Yapay zekâ şu an çok yoğun, lütfen biraz sonra tekrar deneyin." }, { status: 429 });
+  }
+  return Response.json({ error: fallback }, { status: 502 });
+}

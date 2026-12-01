@@ -1,6 +1,6 @@
 import { generateText } from "ai";
 import { getProducts } from "@/lib/data";
-import { clientIp, parseImage, rateLimit } from "@/lib/server/limits";
+import { aiErrorResponse, clientIp, parseImage, rateLimit } from "@/lib/server/limits";
 
 export const maxDuration = 120;
 
@@ -76,6 +76,6 @@ export async function POST(req: Request) {
     return Response.json({ image: b64 });
   } catch (e) {
     console.error("ai-render", e);
-    return Response.json({ error: "Fotoğraf şu anda üretilemedi." }, { status: 502 });
+    return aiErrorResponse(e, "Fotoğraf şu anda üretilemedi.");
   }
 }

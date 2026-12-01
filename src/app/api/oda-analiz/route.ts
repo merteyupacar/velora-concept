@@ -1,6 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { clientIp, parseImage, rateLimit } from "@/lib/server/limits";
+import { aiErrorResponse, clientIp, parseImage, rateLimit } from "@/lib/server/limits";
 
 export const maxDuration = 60;
 
@@ -59,6 +59,6 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     console.error("oda-analiz", e);
-    return Response.json({ error: "Oda şu anda analiz edilemedi." }, { status: 502 });
+    return aiErrorResponse(e, "Oda şu anda analiz edilemedi.");
   }
 }
