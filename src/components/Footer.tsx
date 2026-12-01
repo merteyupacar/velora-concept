@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Logo } from "./Logo";
+import Image from "next/image";
 
 export function Footer() {
   const pathname = usePathname();
@@ -14,7 +14,7 @@ export function Footer() {
       <div aria-hidden className="gold-rule" />
       <div className="mx-auto grid max-w-[1400px] gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-10 md:py-20">
         <div>
-          <Logo full light className="w-max" />
+          <Image src="/brand/logo.png" alt="Velora Concept — Furniture & Living" width={900} height={800} className="h-auto w-56" />
           <p className="mt-8 max-w-sm text-sm leading-relaxed text-cream/60">
             Mobilyayı satın almadan önce kendi odanızda, gerçek ölçüleriyle görün.
           </p>

@@ -265,12 +265,12 @@ export default async function Home() {
       <section className="px-5 pb-20 md:px-10 md:pb-28">
         <Reveal className="mx-auto grid max-w-[1400px] items-center gap-10 md:grid-cols-[1.1fr_0.9fr] md:gap-16">
           <Image
-            src="/brand/logo.jpg"
+            src="/brand/logo.png"
             alt="Velora Concept — Furniture & Living"
-            width={1235}
-            height={920}
-            sizes="(min-width: 768px) 55vw, 100vw"
-            className="h-auto w-full mix-blend-multiply"
+            width={900}
+            height={800}
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="mx-auto h-auto w-full max-w-[560px]"
           />
           <div>
             <p className="eyebrow">Velora Concept</p>

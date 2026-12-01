@@ -27,12 +27,12 @@ export function Header() {
       <div className="mx-auto flex h-[4.5rem] max-w-[1400px] items-center justify-between px-5 md:px-10">
         <Link href="/" onClick={() => setOpen(false)} className="flex shrink-0 items-center gap-2.5" aria-label="Velora Concept ana sayfa">
           <Image
-            src="/brand/v-emblem.jpg"
+            src="/brand/v-emblem.png"
             alt=""
-            width={530}
-            height={317}
+            width={568}
+            height={346}
             priority
-            className="h-9 w-auto mix-blend-multiply md:h-10"
+            className="h-9 w-auto md:h-10"
           />
           <Logo />
         </Link>
