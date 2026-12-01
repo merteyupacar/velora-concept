@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getProducts } from "@/lib/data";
 import { CollectionGrid } from "@/components/CollectionGrid";
 
@@ -18,7 +19,9 @@ export default async function CollectionPage() {
       <p className="rise mt-6 max-w-xl leading-relaxed text-cocoa/80" style={{ ["--rise-delay" as string]: "160ms" }}>
         Her parçanın kendi sayfası var; ölçüleriyle inceleyin, kendi odanızda deneyin.
       </p>
-      <CollectionGrid products={products} />
+      <Suspense fallback={null}>
+        <CollectionGrid products={products} />
+      </Suspense>
     </div>
   );
 }

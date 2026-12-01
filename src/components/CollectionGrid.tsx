@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Product } from "@/lib/products";
 import { ProductCard } from "./ProductCard";
 
@@ -10,7 +11,8 @@ export function CollectionGrid({ products }: { products: Product[] }) {
     for (const p of products) m.set(p.category, (m.get(p.category) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "tr"));
   }, [products]);
-  const [active, setActive] = useState<string | null>(null);
+  const istenen = useSearchParams().get("kategori");
+  const [active, setActive] = useState<string | null>(() => (istenen && categories.some(([c]) => c === istenen) ? istenen : null));
   const shown = active ? products.filter((p) => p.category === active) : products;
 
   const chip = (on: boolean) =>
