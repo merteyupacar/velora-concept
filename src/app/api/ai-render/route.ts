@@ -63,6 +63,8 @@ export async function POST(req: Request) {
                 `${task}\n\n` +
                 "Strict rules: keep every piece of furniture at exactly the same position, size, rotation and count. " +
                 "Do not add, remove or move furniture and do not add people, text, logos or watermarks. " +
+                "The reference photos may show styling props around the product (lamps, vases, books, plants, rugs, other furniture): " +
+                "these are NOT part of the product, never copy them into the room. " +
                 "The furniture must keep its exact design, proportions, colours and materials; the following reference photos show the real products:\n" +
                 list,
             },
