@@ -389,6 +389,43 @@ export function Studio({ products }: { products: Product[] }) {
     }
   }
 
+  /* ---- fotoğraf modunda kendiliğinden gerçekçi görünüm ----
+     Yerleşim 3 sn değişmeden kalınca sahne yapay zekâya gönderilir; sonuç sahnenin üzerine oturur.
+     Yerleşim değişince anahtar tutmadığı için görüntü kendiliğinden kalkar. */
+  const yerlesimKey = useMemo(
+    () => (mode === "foto" && photoUrl && items.length ? photoUrl + "|" + items.map((i) => `${i.slug}:${i.x.toFixed(2)}:${i.z.toFixed(2)}:${i.rot.toFixed(2)}:${(i.y ?? 0).toFixed(2)}`).join(";") : ""),
+    [mode, photoUrl, items],
+  );
+  const [gercek, setGercek] = useState<{ key: string; image?: string; kapali?: boolean; hata?: boolean }>({ key: "" });
+  const [gercekYukleniyor, setGercekYukleniyor] = useState(false);
+  const gercekSira = useRef(0);
+  useEffect(() => {
+    if (!yerlesimKey || gercek.key === yerlesimKey) return;
+    const sira = ++gercekSira.current;
+    const t = window.setTimeout(async () => {
+      setGercekYukleniyor(true);
+      try {
+        const blob = await captureStage();
+        if (!blob) throw new Error();
+        const r = await fetch("/api/ai-render", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: await toJpegDataUrl(blob, 1536, 0.88), slugs: [...new Set(items.map((i) => i.slug))], kind: "photo" }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (sira !== gercekSira.current) return;
+        setGercek(r.ok && j.image ? { key: yerlesimKey, image: j.image } : { key: yerlesimKey, hata: true });
+      } catch {
+        if (sira === gercekSira.current) setGercek({ key: yerlesimKey, hata: true });
+      } finally {
+        if (sira === gercekSira.current) setGercekYukleniyor(false);
+      }
+    }, 3000);
+    return () => window.clearTimeout(t);
+  }, [yerlesimKey, gercek.key, items]);
+  const gercekGorsel = gercek.key === yerlesimKey && yerlesimKey ? gercek.image : undefined;
+  const gercekAcik = !!gercekGorsel && !gercek.kapali;
+
   async function onQuote() {
     setBusy("quote");
     const counts = new Map<string, number>();
@@ -488,6 +525,49 @@ export function Studio({ products }: { products: Product[] }) {
               <div className="absolute inset-0">
                 <Scene catalog={catalog} />
               </div>
+              {gercekAcik && (
+                <button
+                  type="button"
+                  className="rise absolute inset-0 z-[5] cursor-pointer"
+                  onClick={() => setGercek((g) => ({ ...g, kapali: true }))}
+                  title="Düzenlemek için dokunun"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={gercekGorsel} alt="Mobilyalarımızla odanızın gerçekçi görünümü" className="h-full w-full select-none object-fill" draggable={false} />
+                </button>
+              )}
+              {mode === "foto" && yerlesimKey && (gercekYukleniyor || gercekGorsel) && (
+                <div className="absolute bottom-4 left-1/2 z-[6] flex w-max max-w-[94%] -translate-x-1/2 items-center gap-1.5 rounded-full bg-ink/90 p-1.5 text-cream shadow-xl backdrop-blur">
+                  {gercekYukleniyor ? (
+                    <span className="flex items-center gap-2 px-3 py-1.5 text-[0.72rem] font-semibold">
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#d4ab6c]/30 border-t-[#d4ab6c]" />
+                      Gerçekçi görünüm hazırlanıyor…
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setGercek((g) => ({ ...g, kapali: false }))}
+                        className={`rounded-full px-3.5 py-1.5 text-[0.72rem] font-semibold ${gercekAcik ? "bg-gradient-to-b from-[#f3dfb1] to-[#c79a5c] text-ink" : "text-cream/70 hover:text-cream"}`}
+                      >
+                        Gerçekçi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGercek((g) => ({ ...g, kapali: true }))}
+                        className={`rounded-full px-3.5 py-1.5 text-[0.72rem] font-semibold ${!gercekAcik ? "bg-cream text-ink" : "text-cream/70 hover:text-cream"}`}
+                      >
+                        Düzenle
+                      </button>
+                      {gercekAcik && (
+                        <a href={gercekGorsel} download="velora-odam.png" className="rounded-full px-3 py-1.5 text-[0.72rem] font-semibold text-cream/70 hover:text-cream">
+                          İndir
+                        </a>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -521,7 +601,7 @@ export function Studio({ products }: { products: Product[] }) {
               ))}
             </div>
             )}
-            {items.length > 0 && !renderActive && mode !== "tarama" && (
+            {items.length > 0 && !renderActive && mode === "olcu" && (
               <button
                 type="button"
                 className="btn btn-sm btn-accent shadow-lg"

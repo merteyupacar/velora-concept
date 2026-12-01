@@ -7,7 +7,7 @@ export const maxDuration = 120;
 type Body = { image?: unknown; slugs?: unknown; kind?: unknown };
 
 export async function POST(req: Request) {
-  if (!rateLimit(`render:${clientIp(req)}`, 8, 60 * 60 * 1000)) {
+  if (!rateLimit(`render:${clientIp(req)}`, 30, 60 * 60 * 1000)) {
     return Response.json({ error: "Saatlik fotoğraf sınırına ulaşıldı. Lütfen biraz sonra tekrar deneyin." }, { status: 429 });
   }
   const body = (await req.json().catch(() => null)) as Body | null;
@@ -37,10 +37,13 @@ export async function POST(req: Request) {
   const list = products.map((p) => `- ${p.name} (${p.width_cm}×${p.height_cm}×${p.depth_cm} cm): ${p.description}`).join("\n");
   const task =
     kind === "photo"
-      ? "The FIRST image is a customer's real room photo with 3D-rendered furniture composited into it. " +
-        "Make the inserted furniture look like it was really photographed in this room: match the room's lighting, colour temperature, " +
-        "perspective, grain and focus; add correct contact shadows, soft shadows and reflections on the floor and walls. " +
-        "Do NOT change the room itself (walls, windows, existing objects, camera angle, framing)."
+      ? "The FIRST image is a customer's real room photo with rough 3D placeholder models of our furniture composited into it. " +
+        "Replace each placeholder with a truly photographic version of the SAME product, using the reference photos for its exact design, " +
+        "proportions, colours and materials: real wood grain, fabric weave, metal and glass reflections, fine edges and details. " +
+        "The furniture must look like it was really photographed in this room with the same camera: match the room's lighting direction, " +
+        "colour temperature, exposure, perspective, lens distortion, noise and focus; add correct contact shadows, soft shadows and floor reflections. " +
+        "Do NOT change the room itself (walls, windows, floor, existing objects, camera angle, framing, image proportions); do not crop or extend the scene. " +
+        "Remove any caption or watermark text from the image. "
       : "The FIRST image is a 3D render of a room designed with our furniture. " +
         "Turn it into a high-end interior photograph (architectural/editorial photo, natural daylight from the window, realistic materials, " +
         "soft global illumination, subtle depth of field). Keep the exact same camera angle, framing, room size, wall colour, floor and window.";
