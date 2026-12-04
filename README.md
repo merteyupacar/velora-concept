@@ -52,7 +52,15 @@ Modeller `src/lib/furniture/builders.ts` içinde katalog ölçülerine göre kod
 npm run models   # public/models/*.glb dosyalarını yeniden üretir (Playwright + Chromium gerekir)
 ```
 
-Yeni bir ürün eklemek için `products` tablosuna satır ekleyin ve `model_url` alanına ürünün GLB dosyasının adresini yazın (1 birim = 1 metre, orijin taban merkezinde, ön yüz +Z).
+## Yönetim paneli (`/admin`)
+
+Yeni ürünler panelden eklenir: ad, ölçüler (G × Y × D cm), kategori ve fotoğraflar girilir; kayıtta fotoğraflar Supabase Storage'a (`urunler` deposu) yüklenir, ana fotoğraftan yapay zekâ ürünün düz ön görünüşünü çıkarır (`/api/admin/on-gorunus`), tarayıcı bu görünüşü siluete çevirip gerçek ölçülerde dokulu bir GLB üretir (`src/lib/admin/model3d.ts`) ve ürün mağazada ve stüdyoda hemen görünür. İsteyen kendi GLB dosyasını da yükleyebilir (1 birim = 1 metre, orijin taban merkezinde, ön yüz +Z). "Talepler" sekmesi siparişleri ve satış sonrası taleplerini listeler.
+
+Kurulum (bir kez):
+
+1. Supabase → SQL Editor'da `supabase/migrations/0002_yonetim.sql` dosyasını çalıştırın; son satırdaki `yonetici@ornek.com` yerine kendi e-postanızı yazın.
+2. Supabase → Authentication → Users → **Add user**: aynı e-posta ve bir şifre, "Auto Confirm User" işaretli.
+3. `/admin` adresinden bu e-posta ve şifreyle girin.
 
 ## Yapılacaklar
 

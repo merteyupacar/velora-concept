@@ -79,7 +79,7 @@ function KartRozetleri() {
 export function Footer() {
   const pathname = usePathname();
   // Stüdyo tam ekran bir çalışma alanıdır; altbilgi gösterilmez.
-  if (pathname.startsWith("/evinde-dene")) return null;
+  if (pathname.startsWith("/evinde-dene") || pathname.startsWith("/admin")) return null;
 
   const iletisim = [
     firma.telefon && { ad: firma.telefon, href: `tel:${firma.telefon.replace(/\s/g, "")}` },

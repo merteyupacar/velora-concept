@@ -78,6 +78,7 @@ export async function toJpegDataUrl(src: Blob | string, max = 1536, quality = 0.
   const url = typeof src === "string" ? src : URL.createObjectURL(src);
   try {
     const img = new Image();
+    if (typeof src === "string" && /^https?:/.test(src)) img.crossOrigin = "anonymous";
     img.src = url;
     await img.decode();
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));

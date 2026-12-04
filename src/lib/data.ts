@@ -54,6 +54,7 @@ export async function getProducts(): Promise<Product[]> {
       image_height: r.image_height ?? 1000,
       detail_image_url: r.detail_image_url ?? null,
       model_url: r.model_url ?? null,
+      mount: r.mount === "wall" ? "wall" : "floor",
       sort_order: r.sort_order ?? 999,
     });
   }

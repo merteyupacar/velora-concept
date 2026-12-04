@@ -22,6 +22,9 @@ export function Header() {
   const count = useSelectionCount();
   const shown = hydrated ? count : 0;
 
+  // Yönetim panelinin kendi üst çubuğu var.
+  if (pathname.startsWith("/admin")) return null;
+
   return (
     <header className="sticky top-0 z-40 gold-hairline border-b bg-cream/90 backdrop-blur-xl">
       <div className="mx-auto flex h-[4.5rem] max-w-[1400px] items-center justify-between gap-3 px-4 md:px-10">

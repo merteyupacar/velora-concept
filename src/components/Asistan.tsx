@@ -157,6 +157,7 @@ export function Asistan() {
   }
 
   const studyo = pathname.startsWith("/evinde-dene");
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <>
